@@ -16,7 +16,18 @@ export default [
 
   ...pluginVue.configs['flat/essential'],
   ...vueTsEslintConfig(),
-  
+
+  {
+    name: 'app/component-names',
+    rules: {
+      // componentes de nome único já existentes; renomear afetaria vários arquivos
+      'vue/multi-word-component-names': [
+        'error',
+        { ignores: ['Badge', 'Btn', 'Staff'] },
+      ],
+    },
+  },
+
   {
     ...pluginVitest.configs.recommended,
     files: ['src/**/__tests__/*'],

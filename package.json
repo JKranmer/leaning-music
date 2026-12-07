@@ -20,7 +20,6 @@
   "dependencies": {
     "@jamescoyle/vue-icon": "^0.1.2",
     "@mdi/light-js": "^0.2.63",
-    "pinia": "^2.2.4",
     "tone": "^15.1.22",
     "vue": "^3.5.12",
     "vue-router": "^4.4.5"
