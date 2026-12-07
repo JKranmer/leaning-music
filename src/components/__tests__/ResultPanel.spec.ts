@@ -107,4 +107,21 @@ describe('ResultPanel', () => {
     await btn.trigger('click');
     expect(wrapper.emitted('play-again')).toHaveLength(1);
   });
+
+  it('com aviso de recorde não registrado, mostra o aviso e esconde o selo', () => {
+    wrapper = mount(ResultPanel, {
+      props: {
+        timeMs: 1,
+        success: 19,
+        error: 0,
+        isNewRecord: true,
+        recordNotice: 'Recorde não registrado: resposta visível.',
+      },
+    });
+    expect(wrapper.find('[data-new-record]').exists()).toBe(false);
+    expect(wrapper.get('[data-record-notice]').text()).toBe(
+      'Recorde não registrado: resposta visível.',
+    );
+    expect(wrapper.get('[data-best]').text()).not.toContain('recorde');
+  });
 });

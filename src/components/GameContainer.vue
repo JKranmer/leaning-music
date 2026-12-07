@@ -64,6 +64,8 @@ interface RoundResult {
   previous: BestRecord | null;
   best: BestRecord | null;
   context: string;
+  /** Motivo de o recorde não ter sido registrado (ex.: resposta visível). */
+  recordNotice: string;
 }
 
 const timer = useTimer();
@@ -78,6 +80,9 @@ const bestScore = useBestScore();
 
 const mistakes = ref<string[]>([]);
 const roundResult = ref<RoundResult | null>(null);
+// "Mostrar resposta" ligado no início da rodada invalida o recorde (as
+// configurações ficam travadas durante a rodada).
+let answerVisibleInRound = false;
 
 // Fecha a rodada: para o cronômetro, calcula o resultado e o recorde.
 const finishRound = (): void => {
@@ -87,13 +92,17 @@ const finishRound = (): void => {
 
   const { success, error } = score.score.value;
   const timeMs = timer.time.value * 1000;
-  const record = props.recordKey
-    ? bestScore.submit(props.recordKey, {
-        success,
-        total: success + error,
-        timeMs,
-      })
-    : null;
+  const canRecord = Boolean(props.recordKey) && !answerVisibleInRound;
+  const record =
+    canRecord && props.recordKey
+      ? bestScore.submit(props.recordKey, {
+          success,
+          total: success + error,
+          timeMs,
+        })
+      : null;
+  const currentBest =
+    !canRecord && props.recordKey ? bestScore.getBest(props.recordKey) : null;
 
   roundResult.value = {
     timeMs,
@@ -102,8 +111,12 @@ const finishRound = (): void => {
     mistakes: [...mistakes.value],
     isNewRecord: record?.isNewRecord ?? false,
     previous: record?.previous ?? null,
-    best: record?.best ?? null,
+    best: record?.best ?? currentBest,
     context: props.recordLabel ?? '',
+    recordNotice:
+      props.recordKey && answerVisibleInRound
+        ? 'Recorde não registrado: resposta visível.'
+        : '',
   };
 };
 
@@ -121,6 +134,7 @@ const startGame = (): void => {
   feedback.resetFeedback();
   mistakes.value = [];
   roundResult.value = null;
+  answerVisibleInRound = gameSettings.hasAnswer.value;
   gameState.isStart.value = true;
   timer.initTimer();
 

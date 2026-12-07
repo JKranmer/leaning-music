@@ -14,7 +14,7 @@
     <p v-if="context" class="mt-1 text-sm text-stone-300">{{ context }}</p>
 
     <p
-      v-if="isNewRecord"
+      v-if="showNewRecord"
       data-new-record
       class="mx-auto mt-4 inline-block rounded-full bg-amber-300 px-4 pt-1 pb-0.5 font-bold text-stone-900"
     >
@@ -46,11 +46,18 @@
       </div>
     </dl>
 
+    <p
+      v-if="recordNotice"
+      data-record-notice
+      class="mt-4 text-sm font-bold text-amber-200"
+    >
+      {{ recordNotice }}
+    </p>
     <p class="mt-4 text-sm text-stone-200" data-best>
-      <template v-if="isNewRecord && previous">
+      <template v-if="showNewRecord && previous">
         Recorde anterior: {{ describe(previous) }}
       </template>
-      <template v-else-if="isNewRecord">
+      <template v-else-if="showNewRecord">
         Primeiro recorde nesta combinação.
       </template>
       <template v-else-if="best">
@@ -107,6 +114,8 @@ const props = withDefaults(
     best?: BestRecord | null;
     /** Ex.: "Clave de Sol · Leitura". */
     context?: string;
+    /** Explica por que a rodada não conta para o recorde. */
+    recordNotice?: string;
   }>(),
   {
     mistakes: () => [],
@@ -114,10 +123,14 @@ const props = withDefaults(
     previous: null,
     best: null,
     context: '',
+    recordNotice: '',
   },
 );
 
 const emit = defineEmits<{ 'play-again': [] }>();
+
+// o aviso de recorde não registrado tem prioridade sobre o selo
+const showNewRecord = computed(() => props.isNewRecord && !props.recordNotice);
 
 const total = computed(() => props.success + props.error);
 const accuracy = computed(() =>

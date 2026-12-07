@@ -265,4 +265,38 @@ describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => 
     const erros = w.findAll('li').find(li => li.text().startsWith('Erros'))!;
     expect(erros.text()).toBe(`Erros: 0 - ${cifra}`);
   });
+
+  it('D3: com mostrar resposta ligado, a rodada não grava recorde e o painel explica', async () => {
+    const w = montar();
+    // primeiro um recorde legítimo
+    await iniciar(w);
+    for (let i = 0; i < 19; i++) await tecla('C');
+    const recorde = localStorage.getItem(`${STORAGE_PREFIX}nota:leitura:sol`);
+    expect(recorde).not.toBeNull();
+
+    await w.get('[aria-label="Mostrar resposta"]').trigger('click');
+    await w.get('[data-play-again]').trigger('click');
+    await flushPromises();
+    for (let i = 0; i < 19; i++) {
+      await tecla(notas[indiceDaNota('sol', posicaoAtual(w))].cifra);
+    }
+    const painel = w.get('section[aria-labelledby="result-title"]');
+    expect(painel.get('[data-stat="acertos"]').text()).toBe('19 / 19');
+    expect(painel.find('[data-new-record]').exists()).toBe(false);
+    expect(painel.get('[data-record-notice]').text()).toBe(
+      'Recorde não registrado: resposta visível.',
+    );
+    expect(painel.get('[data-best]').text()).toContain('Seu recorde:');
+    expect(localStorage.getItem(`${STORAGE_PREFIX}nota:leitura:sol`)).toBe(recorde);
+  });
+
+  it('D3: sem recorde anterior e com resposta visível, nada é salvo', async () => {
+    const w = montar();
+    await w.get('[aria-label="Mostrar resposta"]').trigger('click');
+    await iniciar(w);
+    for (let i = 0; i < 19; i++) await tecla('C');
+    expect(localStorage.getItem(`${STORAGE_PREFIX}nota:leitura:sol`)).toBeNull();
+    expect(w.find('[data-new-record]').exists()).toBe(false);
+    expect(w.text()).not.toContain('Primeiro recorde');
+  });
 });

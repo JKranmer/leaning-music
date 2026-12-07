@@ -153,6 +153,7 @@
             :previous="roundResult.previous"
             :best="roundResult.best"
             :context="roundResult.context"
+            :record-notice="roundResult.recordNotice"
             @play-again="() => handleToggleStart(toggleStart, gameState)"
           />
         </div>

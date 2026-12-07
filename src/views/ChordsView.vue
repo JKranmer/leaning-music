@@ -168,6 +168,7 @@
             :previous="roundResult.previous"
             :best="roundResult.best"
             :context="roundResult.context"
+            :record-notice="roundResult.recordNotice"
             @play-again="toggleStart"
           />
         </div>
