@@ -12,6 +12,9 @@
       :on-note-selected="handleNoteSelection"
       :repeat-synth="repeatSynth"
     />
+    <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
+      {{ feedback.announcement.value }}
+    </p>
   </div>
 </template>
 
@@ -40,7 +43,7 @@ const emit = defineEmits<{
 
 // Props para receber resultado da validação
 const props = defineProps<{
-  validationResult?: { isValid: boolean; error?: string };
+  validationResult?: { isValid: boolean; error?: string; correctName?: string };
   useCustomEndGameLogic?: boolean;
   totalExercises?: number;
 }>();
@@ -65,6 +68,7 @@ const startGame = (): void => {
   gameState.initGame();
   timer.resetTimer();
   score.resetScore();
+  feedback.resetFeedback();
   gameState.isStart.value = true;
   timer.initTimer();
 
@@ -120,7 +124,7 @@ watch(
     }
 
     // Processar feedback e atualizar score
-    feedback.processFeedback(result.isValid);
+    feedback.processFeedback(result.isValid, result.correctName);
     score.updateScore(result.isValid);
 
     // Proceder para próxima nota

@@ -64,8 +64,20 @@
             </div>
           </div>
           <div
-            class="flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-12"
+            class="relative flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-12 transition-shadow"
+            :class="feedback.staffFeedbackClass.value"
           >
+            <span
+              v-if="feedback.lastResult.value"
+              aria-hidden="true"
+              class="absolute top-2 right-4 text-4xl font-bold leading-none"
+              :class="
+                feedback.lastResult.value === 'success'
+                  ? 'text-teal-300'
+                  : 'text-rose-300'
+              "
+              >{{ feedback.lastResult.value === 'success' ? '✓' : '✗' }}</span
+            >
             <div class="flex justify-center flex-col h-[9.375rem]">
               <Staff :class="gameState.classOutPauta.value">
                 <MusicalNote
@@ -172,14 +184,13 @@ onMounted(() => {
 const { revealedIndex, revealedName, reveal } = useAnswerReveal();
 
 // Estado da validação
-const validationResult = ref<{ isValid: boolean; error?: string } | undefined>(
-  undefined,
-);
+const validationResult = ref<ValidationResult | undefined>(undefined);
 
 // Tipos para melhor type safety
 interface ValidationResult {
   isValid: boolean;
   error?: string;
+  correctName?: string;
 }
 
 interface GameState {
@@ -213,7 +224,12 @@ const handleValidateNote = (
   const result = validateNoteSelection(noteIndex, gameState, claveType);
 
   if (!result.isValid && !result.error) {
-    reveal(findCorrectNoteIndex(gameState.currentPosition, claveType));
+    const correctIdx = findCorrectNoteIndex(
+      gameState.currentPosition,
+      claveType,
+    );
+    reveal(correctIdx);
+    result.correctName = notas[correctIdx]?.name;
   }
 
   validationResult.value = result;

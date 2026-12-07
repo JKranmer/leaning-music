@@ -48,8 +48,20 @@
             />
           </div>
           <div
-            class="flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-12"
+            class="relative flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-12 transition-shadow"
+            :class="feedback.staffFeedbackClass.value"
           >
+            <span
+              v-if="feedback.lastResult.value"
+              aria-hidden="true"
+              class="absolute top-2 right-4 text-4xl font-bold leading-none"
+              :class="
+                feedback.lastResult.value === 'success'
+                  ? 'text-teal-300'
+                  : 'text-rose-300'
+              "
+              >{{ feedback.lastResult.value === 'success' ? '✓' : '✗' }}</span
+            >
             <div class="flex justify-center flex-col h-[12.5rem]">
               <Staff :class="classOutPautaChord">
                 <ChordNotes
@@ -165,9 +177,9 @@ const {
 const { revealedIndex, revealedName, reveal } = useAnswerReveal();
 
 // Estado da validação
-const validationResult = ref<{ isValid: boolean; error?: string } | undefined>(
-  undefined,
-);
+const validationResult = ref<
+  { isValid: boolean; error?: string; correctName?: string } | undefined
+>(undefined);
 
 // Acorde atual do jogo
 const currentChord = ref<Note[]>([]);
@@ -668,7 +680,10 @@ const handleValidateNote = (noteIndex: number): void => {
   // Verificar se a nota selecionada é a tônica
   const isValid = selectedNote.name === tonicNote.name;
 
-  validationResult.value = { isValid };
+  validationResult.value = {
+    isValid,
+    correctName: isValid ? undefined : tonicNote.name,
+  };
 
   if (!isValid) {
     reveal(notas.findIndex(n => n.name === tonicNote.name));

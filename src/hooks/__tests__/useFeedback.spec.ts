@@ -1,23 +1,45 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { effectScope } from 'vue';
-import { useFeedback, FEEDBACK_DURATION } from '../useFeedback.js';
+import {
+  useFeedback,
+  FEEDBACK_DURATION,
+  ERROR_VIBRATION,
+} from '../useFeedback.js';
+
+const mockReducedMotion = (reduce: boolean) => {
+  Object.defineProperty(window, 'matchMedia', {
+    configurable: true,
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: reduce && query.includes('reduce'),
+      media: query,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    })),
+  });
+};
 
 describe('useFeedback', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    mockReducedMotion(false);
   });
   afterEach(() => {
     vi.useRealTimers();
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(window, 'matchMedia');
   });
 
   it('aplica a cor de acerto e apaga após a duração', () => {
-    const { classFeedback, processFeedback } = useFeedback();
+    const { classFeedback, lastResult, processFeedback } = useFeedback();
     processFeedback(true);
     expect(classFeedback.value).toBe('bg-teal-950');
+    expect(lastResult.value).toBe('success');
     vi.advanceTimersByTime(FEEDBACK_DURATION - 1);
     expect(classFeedback.value).toBe('bg-teal-950');
     vi.advanceTimersByTime(1);
     expect(classFeedback.value).toBe('');
+    expect(lastResult.value).toBeNull();
   });
 
   it('aplica a cor de erro', () => {
@@ -51,6 +73,68 @@ describe('useFeedback', () => {
     const feedback = scope.run(() => useFeedback())!;
     feedback.processFeedback(true);
     scope.stop();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it('anuncia o resultado em texto, com a nota certa no erro', () => {
+    const { announcement, processFeedback } = useFeedback();
+    processFeedback(true);
+    expect(announcement.value.trim()).toBe('Acertou');
+    processFeedback(false, 'Dó');
+    expect(announcement.value.trim()).toBe('Errou, era Dó');
+    processFeedback(false);
+    expect(announcement.value.trim()).toBe('Errou');
+  });
+
+  it('texto repetido muda a string para o leitor de tela anunciar de novo', () => {
+    const { announcement, processFeedback } = useFeedback();
+    processFeedback(true);
+    const first = announcement.value;
+    processFeedback(true);
+    expect(announcement.value).not.toBe(first);
+    expect(announcement.value.trim()).toBe(first.trim());
+  });
+
+  it('vibra só no erro, quando o navegador suporta', () => {
+    const vibrateSpy = vi.fn();
+    vi.stubGlobal('navigator', { ...navigator, vibrate: vibrateSpy });
+    const { processFeedback } = useFeedback();
+    processFeedback(true);
+    expect(vibrateSpy).not.toHaveBeenCalled();
+    processFeedback(false, 'Ré');
+    expect(vibrateSpy).toHaveBeenCalledWith(ERROR_VIBRATION);
+  });
+
+  it('não quebra sem navigator.vibrate', () => {
+    vi.stubGlobal('navigator', { userAgent: 'test' });
+    const { processFeedback } = useFeedback();
+    expect(() => processFeedback(false)).not.toThrow();
+  });
+
+  it('com prefers-reduced-motion troca o flash de tela por borda na pauta', () => {
+    mockReducedMotion(true);
+    const { classFeedback, staffFeedbackClass, processFeedback } =
+      useFeedback();
+    processFeedback(false);
+    expect(classFeedback.value).toBe('');
+    expect(staffFeedbackClass.value).toContain('ring-rose-400');
+    vi.advanceTimersByTime(FEEDBACK_DURATION);
+    expect(staffFeedbackClass.value).toBe('');
+  });
+
+  it('sem reduced-motion não aplica a borda na pauta', () => {
+    const { staffFeedbackClass, processFeedback } = useFeedback();
+    processFeedback(true);
+    expect(staffFeedbackClass.value).toBe('');
+  });
+
+  it('resetFeedback limpa tudo', () => {
+    const { lastResult, announcement, processFeedback, resetFeedback } =
+      useFeedback();
+    processFeedback(false, 'Mi');
+    resetFeedback();
+    expect(lastResult.value).toBeNull();
+    expect(announcement.value).toBe('');
     expect(vi.getTimerCount()).toBe(0);
   });
 });
