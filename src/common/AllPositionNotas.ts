@@ -91,9 +91,9 @@ export enum AllLabelPositionNotasDo3 {
   E4 = 12,
   F4 = 0,
   G4 = -12,
-  A4 = -35,
-  B4 = -47,
-  C5 = -23,
+  A4 = -23,
+  B4 = -35,
+  C5 = -47,
   D5 = -60,
   E5 = -72,
 }
