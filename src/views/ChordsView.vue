@@ -3,7 +3,9 @@
     :validation-result="validationResult"
     :record-key="recordKey"
     :record-label="recordLabel"
+    :error-hold-ms="REVEAL_DURATION"
     @validate-note="handleValidateNote"
+    @advance="onAdvance"
   >
     <template
       #default="{
@@ -97,6 +99,13 @@
               "
               >{{ feedback.lastResult.value === 'success' ? '✓' : '✗' }}</span
             >
+            <!-- canto superior esquerdo: não cobre notas graves nem agudas -->
+            <p
+              v-if="revealedName"
+              class="absolute top-3 left-4 text-lg font-bold text-rose-200"
+            >
+              Era {{ revealedName }}
+            </p>
             <div
               class="flex justify-center flex-col h-[9.375rem] scale-110 sm:scale-125 my-2 sm:my-4"
             >
@@ -114,11 +123,6 @@
               </Staff>
             </div>
             <!-- btn group -->
-            <p
-              class="w-full -my-6 min-h-[1.75rem] text-center text-lg font-bold text-rose-200"
-            >
-              <span v-if="revealedName">Era {{ revealedName }}</span>
-            </p>
             <NotesButtonGroup
               :is-start="gameState.isStart.value"
               :is-cifra="isCifra"
@@ -197,7 +201,7 @@ import {
 import SvgIcon from '@jamescoyle/vue-icon';
 import { mdilPlay } from '@mdi/light-js';
 import { useChords } from '@/hooks/useChords.js';
-import { useAnswerReveal } from '@/hooks/useAnswerReveal.js';
+import { useAnswerReveal, REVEAL_DURATION } from '@/hooks/useAnswerReveal.js';
 
 const {
   setClave,
@@ -216,7 +220,20 @@ onMounted(() => {
   resetState();
 });
 
-const { revealedIndex, revealedName, reveal } = useAnswerReveal();
+const {
+  revealedIndex,
+  revealedName,
+  reveal,
+  clear: clearReveal,
+} = useAnswerReveal();
+
+// Depois de um erro, o GameContainer segura a nota errada na pauta enquanto
+// a resposta certa é revelada; ao avançar, a revelação some e (no modo
+// intervalo) um novo intervalo é sorteado para a próxima nota.
+const onAdvance = (): void => {
+  clearReveal();
+  if (isIntervalMode.value) regenerateInterval();
+};
 
 // Instrução curta mostrada antes de iniciar (onboarding).
 const instruction = computed(() =>
@@ -286,10 +303,9 @@ const handleValidateNote = (
 
   validationResult.value = result;
 
-  // Limpar o resultado após processar e regenerar intervalo para a próxima nota
+  // Limpar o resultado após o GameContainer processar
   setTimeout(() => {
     validationResult.value = undefined;
-    if (isIntervalMode.value) regenerateInterval();
   }, 100);
 };
 

@@ -5,6 +5,8 @@
     :record-label="recordLabel"
     :use-custom-end-game-logic="true"
     :total-exercises="allChords.length"
+    :error-hold-ms="REVEAL_DURATION"
+    @advance="onAdvance"
     @validate-note="handleValidateNoteFromContainer"
   >
     <template
@@ -16,6 +18,7 @@
         feedback,
         gameSettings,
         toggleStart,
+        onNoteSelected,
         repeatSynth,
         roundResult,
       }"
@@ -84,6 +87,13 @@
               "
               >{{ feedback.lastResult.value === 'success' ? '✓' : '✗' }}</span
             >
+            <!-- canto superior esquerdo: não cobre notas graves nem agudas -->
+            <p
+              v-if="revealedName"
+              class="absolute top-3 left-4 text-lg font-bold text-rose-200"
+            >
+              Era {{ revealedName }}
+            </p>
             <div
               class="flex justify-center flex-col h-[12.5rem] scale-110 sm:scale-125 sm:my-4"
             >
@@ -102,16 +112,11 @@
               </Staff>
             </div>
             <!-- btn group -->
-            <p
-              class="w-full -my-6 min-h-[1.75rem] text-center text-lg font-bold text-rose-200"
-            >
-              <span v-if="revealedName">Era {{ revealedName }}</span>
-            </p>
             <NotesButtonGroup
               :is-start="gameState.isStart.value"
               :is-cifra="isCifra"
               :revealed-index="revealedIndex"
-              @note-selected="onSequenceNoteSelected"
+              @note-selected="onNoteSelected"
             />
           </div>
           <div class="flex gap-4">
@@ -179,7 +184,7 @@ import SvgIcon from '@jamescoyle/vue-icon';
 import { mdilPlay } from '@mdi/light-js';
 import { useSequencyNotes } from '@/hooks/useSequencyNotes.js';
 import { notas, ClaveLabel } from '@/common/AllPositionNotas.js';
-import { useAnswerReveal } from '@/hooks/useAnswerReveal.js';
+import { useAnswerReveal, REVEAL_DURATION } from '@/hooks/useAnswerReveal.js';
 import { chordLedgerClass } from '@/common/ledgerLines.js';
 
 // Tipo para uma nota musical
@@ -205,7 +210,19 @@ const {
   toggleChordState,
 } = useSequencyNotes();
 
-const { revealedIndex, revealedName, reveal } = useAnswerReveal();
+const {
+  revealedIndex,
+  revealedName,
+  reveal,
+  clear: clearReveal,
+} = useAnswerReveal();
+
+// O GameContainer avisa quando passar ao próximo acorde (na hora, se acertou;
+// depois de revelar a tônica, se errou).
+const onAdvance = (): void => {
+  clearReveal();
+  nextChord();
+};
 
 // Instrução curta mostrada antes de iniciar (onboarding).
 const instruction =
@@ -667,12 +684,6 @@ const getCurrentAnswerLabel = (): string => {
   return isCifra.value ? tonic.cifra : tonic.name;
 };
 
-// Função chamada quando uma nota é selecionada
-const onSequenceNoteSelected = (noteIndex: number) => {
-  // Validar imediatamente se a nota selecionada é a tônica
-  handleValidateNote(noteIndex);
-};
-
 // Função wrapper para lidar com a emissão do GameContainer
 const handleValidateNoteFromContainer = (noteIndex: number) => {
   handleValidateNote(noteIndex);
@@ -712,8 +723,6 @@ const handleValidateNote = (noteIndex: number): void => {
   //   );
   // }
 
-  // Avançar para o próximo acorde após um delay
-  nextChord();
 
   // Limpar resultado da validação
   setTimeout(() => {

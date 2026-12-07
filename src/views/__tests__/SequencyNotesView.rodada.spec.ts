@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { mount, flushPromises, RouterLinkStub, type VueWrapper } from '@vue/test-utils';
 import { ClaveLabel, notas } from '../../common/AllPositionNotas.js';
 import { STORAGE_PREFIX } from '../../hooks/useBestScore.js';
+import { REVEAL_DURATION } from '../../hooks/useAnswerReveal.js';
 
 // O Tone.js não roda no jsdom.
 vi.mock('tone', () => ({
@@ -31,9 +32,20 @@ const montar = () => {
 const botao = (w: VueWrapper, inicio: string) =>
   w.findAll('button').find(b => b.text().trim().startsWith(inicio));
 
-const tecla = async (key: string) => {
+/** Depois de um erro o acorde fica na pauta por REVEAL_DURATION (D5). */
+const esperarRevelacao = async () => {
+  vi.advanceTimersByTime(REVEAL_DURATION);
+  await flushPromises();
+};
+
+const teclaSemEsperar = async (key: string) => {
   document.body.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
   await flushPromises();
+};
+
+const tecla = async (key: string) => {
+  await teclaSemEsperar(key);
+  await esperarRevelacao();
 };
 
 /** Posições (top em px) das 3 notas do acorde na pauta, lidas do DOM. */
@@ -83,11 +95,17 @@ const jogarAcertando = async (w: VueWrapper, clave: Clave) => {
 };
 
 describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)', () => {
-  beforeEach(() => localStorage.clear());
+  beforeEach(() => {
+    localStorage.clear();
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+    });
+  });
 
   afterEach(() => {
     wrapper?.unmount();
     wrapper = null;
+    vi.useRealTimers();
   });
 
   // contagens esperadas por estado no nível fácil (comentário da view)
@@ -160,9 +178,10 @@ describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)
     const w = montar();
     await iniciar(w);
     const tonica = tonicaDe('sol', posicoesDoAcorde(w));
-    await tecla(notas[(tonica + 1) % 7].cifra);
+    await teclaSemEsperar(notas[(tonica + 1) % 7].cifra);
     expect(w.text()).toContain(`Era ${notas[tonica].name}`);
     expect(w.get('[role="status"]').text()).toBe(`Errou, era ${notas[tonica].name}`);
+    await esperarRevelacao();
     const total = totalDoPlacar(w);
     for (let i = 1; i < total; i++) {
       await tecla(notas[tonicaDe('sol', posicoesDoAcorde(w))].cifra);
@@ -184,5 +203,23 @@ describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)
       wrapper = null;
       expect(classes).not.toContain('out');
     }
+  });
+
+  it('D5: depois de um erro o acorde fica na pauta durante a revelação', async () => {
+    const w = montar();
+    await iniciar(w);
+    const pos = posicoesDoAcorde(w);
+    const tonica = tonicaDe('sol', pos);
+    await w.findAll('[aria-keyshortcuts]')[(tonica + 1) % 7].trigger('click');
+    await flushPromises();
+    expect(posicoesDoAcorde(w)).toEqual(pos);
+    // clique durante a revelação é ignorado
+    await w.findAll('[aria-keyshortcuts]')[tonica].trigger('click');
+    await flushPromises();
+    expect(w.text()).toContain('Erros: 1');
+    expect(w.text()).toContain('Acertos: 0');
+    await esperarRevelacao();
+    expect(w.text()).not.toContain('Era ');
+    expect(w.get('ul').text()).toMatch(/^1\s*\/\s*21/);
   });
 });

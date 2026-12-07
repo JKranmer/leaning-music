@@ -12,6 +12,7 @@
       :on-note-selected="handleNoteSelection"
       :repeat-synth="repeatSynth"
       :round-result="roundResult"
+      :is-holding="isHolding"
     />
     <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
       {{ feedback.announcement.value }}
@@ -20,7 +21,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, ref, watch } from 'vue';
+import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useTimer } from '@/hooks/useTimer.js';
 import { useAudio } from '@/hooks/useAudio.js';
 import { useScore } from '@/hooks/useScore.js';
@@ -41,6 +42,8 @@ interface GameState {
 // Emits para comunicar com componente pai sobre a validação
 const emit = defineEmits<{
   validateNote: [noteIndex: number, gameState: GameState, claveType: string];
+  /** A rodada passou para o próximo exercício (não emitido no fim). */
+  advance: [];
 }>();
 
 // Props para receber resultado da validação
@@ -52,6 +55,12 @@ const props = defineProps<{
   recordKey?: string;
   /** Descrição legível do modo + clave, mostrada no resultado. */
   recordLabel?: string;
+  /**
+   * Depois de um erro, segura o exercício atual por este tempo (ms) antes
+   * de avançar, para a tela mostrar a resposta certa sobre a nota errada.
+   * Respostas nesse intervalo são ignoradas. 0 = avança na hora.
+   */
+  errorHoldMs?: number;
 }>();
 
 interface RoundResult {
@@ -79,6 +88,17 @@ const { typeClave } = useChords();
 const bestScore = useBestScore();
 
 const mistakes = ref<string[]>([]);
+const isHolding = ref(false);
+let holdTimeout: ReturnType<typeof setTimeout> | null = null;
+
+const clearHold = (): void => {
+  if (holdTimeout !== null) {
+    clearTimeout(holdTimeout);
+    holdTimeout = null;
+  }
+  isHolding.value = false;
+};
+onBeforeUnmount(clearHold);
 const roundResult = ref<RoundResult | null>(null);
 // "Mostrar resposta" ligado no início da rodada invalida o recorde (as
 // configurações ficam travadas durante a rodada).
@@ -128,6 +148,7 @@ const currentNoteName = computed(() => {
 });
 
 const startGame = (): void => {
+  clearHold();
   gameState.initGame();
   timer.resetTimer();
   score.resetScore();
@@ -144,6 +165,7 @@ const startGame = (): void => {
 };
 
 const stopGame = (): void => {
+  clearHold();
   timer.stopTimer();
   gameState.isStart.value = false;
 };
@@ -164,10 +186,8 @@ const repeatSynth = (): void => {
 
 // Função chamada quando uma nota é selecionada
 const handleNoteSelection = (noteIndex: number): void => {
-  if (!gameState.gameState.value.isGameActive) {
-    console.warn('Tentativa de selecionar nota com jogo inativo');
-    return;
-  }
+  // fora da rodada ou mostrando a resposta de um erro: ignora
+  if (!gameState.gameState.value.isGameActive || isHolding.value) return;
 
   // Emit para o componente pai fazer a validação
   emit(
@@ -196,24 +216,39 @@ watch(
       mistakes.value.push(result.correctName);
     }
 
-    // Proceder para próxima nota
-    proceedToNextNote();
+    const holdMs = props.errorHoldMs ?? 0;
+    if (!result.isValid && holdMs > 0) {
+      isHolding.value = true;
+      holdTimeout = setTimeout(() => {
+        holdTimeout = null;
+        isHolding.value = false;
+        advance();
+      }, holdMs);
+      return;
+    }
+    advance();
   },
 );
 
-const proceedToNextNote = (): void => {
+const advance = (): void => {
+  const finished = proceedToNextNote();
+  if (!finished) emit('advance');
+};
+
+/** Vai para o próximo exercício; devolve true se a rodada acabou. */
+const proceedToNextNote = (): boolean => {
   // Se está usando lógica customizada (para acordes)
   if (props.useCustomEndGameLogic && props.totalExercises) {
     const totalAttempts = score.score.value.success + score.score.value.error;
 
     if (totalAttempts >= props.totalExercises) {
       finishRound();
-      return;
+      return true;
     }
 
     // Para lógica customizada, não chamamos gameState.proceedToNextNote()
-    // pois a navegação é controlada pela view
-    return;
+    // pois a navegação é controlada pela view (evento advance)
+    return false;
   }
 
   // Lógica original para notas individuais
@@ -221,7 +256,7 @@ const proceedToNextNote = (): void => {
 
   if (remainingNotes === 1) {
     finishRound();
-    return;
+    return true;
   }
 
   gameState.proceedToNextNote();
@@ -230,6 +265,7 @@ const proceedToNextNote = (): void => {
   if (audio.hasVolume.value && currentNoteName.value) {
     audio.playNote(currentNoteName.value);
   }
+  return false;
 };
 
 // Configurar keyboard input

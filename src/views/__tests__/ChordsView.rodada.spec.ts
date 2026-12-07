@@ -6,6 +6,7 @@ import {
   notas,
 } from '../../common/AllPositionNotas.js';
 import { STORAGE_PREFIX } from '../../hooks/useBestScore.js';
+import { REVEAL_DURATION } from '../../hooks/useAnswerReveal.js';
 
 // O Tone.js não roda no jsdom; o sintetizador é trocado por um dublê que
 // registra as notas tocadas.
@@ -39,9 +40,19 @@ const montar = () => {
 const botao = (w: VueWrapper, texto: string) =>
   w.findAll('button').find(b => b.text().trim() === texto);
 
+/**
+ * Depois de um erro a nota errada fica na pauta por REVEAL_DURATION (D5) e
+ * respostas são ignoradas; com relógio simulado, deixa esse tempo passar.
+ */
+const esperarRevelacao = async () => {
+  vi.advanceTimersByTime(REVEAL_DURATION);
+  await flushPromises();
+};
+
 const tecla = async (key: string) => {
   document.body.dispatchEvent(new KeyboardEvent('keyup', { key, bubbles: true }));
   await flushPromises();
+  await esperarRevelacao();
 };
 
 /** Posição (top em px) da nota mostrada na pauta, lida do DOM. */
@@ -67,11 +78,15 @@ describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => 
   beforeEach(() => {
     localStorage.clear();
     playNote.mockClear();
+    vi.useFakeTimers({
+      toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
+    });
   });
 
   afterEach(() => {
     wrapper?.unmount();
     wrapper = null;
+    vi.useRealTimers();
     vi.restoreAllMocks();
   });
 
@@ -177,6 +192,7 @@ describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => 
     expect(w.text()).toContain('Erros: 1');
     expect(w.get('[role="status"]').text()).toBe(`Errou, era ${notas[certa].name}`);
 
+    await esperarRevelacao();
     for (let i = 1; i < 19; i++) {
       await tecla(notas[indiceDaNota('sol', posicaoAtual(w))].cifra);
     }
@@ -298,5 +314,65 @@ describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => 
     expect(localStorage.getItem(`${STORAGE_PREFIX}nota:leitura:sol`)).toBeNull();
     expect(w.find('[data-new-record]').exists()).toBe(false);
     expect(w.text()).not.toContain('Primeiro recorde');
+  });
+
+  it('D5: depois de um erro a nota errada fica na pauta com a resposta, e respostas são ignoradas', async () => {
+    const w = montar();
+    await iniciar(w);
+    const pos = posicaoAtual(w);
+    const certa = indiceDaNota('sol', pos);
+    await w.findAll('[aria-keyshortcuts]')[(certa + 1) % 7].trigger('click');
+    await flushPromises();
+
+    // durante a revelação: mesma nota, "Era X" e botão certo destacado
+    vi.advanceTimersByTime(REVEAL_DURATION - 50);
+    await flushPromises();
+    expect(posicaoAtual(w)).toBe(pos);
+    expect(w.text()).toContain(`Era ${notas[certa].name}`);
+    // resposta durante a revelação é ignorada
+    document.body.dispatchEvent(
+      new KeyboardEvent('keyup', { key: notas[certa].cifra, bubbles: true }),
+    );
+    await w.findAll('[aria-keyshortcuts]')[certa].trigger('click');
+    await flushPromises();
+    expect(placar(w)).toContain('1 / 19');
+
+    // depois: próxima nota, sem revelação
+    vi.advanceTimersByTime(50);
+    await flushPromises();
+    expect(w.text()).not.toContain('Era ');
+    expect(w.find('[data-revealed="true"]').exists()).toBe(false);
+    expect(placar(w)).toContain('1 / 19');
+  });
+
+  it('D5: acerto avança na hora e não deixa revelação', async () => {
+    const w = montar();
+    await iniciar(w);
+    const pos = posicaoAtual(w);
+    document.body.dispatchEvent(
+      new KeyboardEvent('keyup', {
+        key: notas[indiceDaNota('sol', pos)].cifra,
+        bubbles: true,
+      }),
+    );
+    await flushPromises();
+    expect(placar(w)).toContain('1 / 19');
+    expect(w.text()).not.toContain('Era ');
+  });
+
+  it('D5: cancelar durante a revelação não deixa avanço pendente', async () => {
+    const w = montar();
+    await iniciar(w);
+    const certa = indiceDaNota('sol', posicaoAtual(w));
+    await tecla(notas[(certa + 1) % 7].cifra); // erro + revelação inteira
+    const certa2 = indiceDaNota('sol', posicaoAtual(w));
+    document.body.dispatchEvent(
+      new KeyboardEvent('keyup', { key: notas[(certa2 + 1) % 7].cifra, bubbles: true }),
+    );
+    await flushPromises();
+    await botao(w, 'Cancelar')!.trigger('click');
+    await esperarRevelacao();
+    expect(w.find('section[aria-labelledby="result-title"]').exists()).toBe(false);
+    expect(placar(w)).toContain('2 / 19');
   });
 });
