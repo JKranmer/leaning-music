@@ -100,7 +100,7 @@ export enum AllLabelPositionNotasDo3 {
 
 export const notas = [
   {
-    name: 'Do',
+    name: 'Dó',
     cifra: 'C',
     position_sol: [25, 109, -60],
     sol_cifra: ['C4', 'C3', 'C5'],
@@ -109,7 +109,7 @@ export const notas = [
     position_do_3: [-47, 37, 122],
   },
   {
-    name: 'Re',
+    name: 'Ré',
     cifra: 'D',
     position_sol: [98, 12, -72],
     position_fa: [-47, 37, 122],
@@ -125,7 +125,7 @@ export const notas = [
     position_do_3: [98, 12, -72],
   },
   {
-    name: 'Fa',
+    name: 'Fá',
     cifra: 'F',
     position_sol: [74, -12],
     position_fa: [98, 12, -72],
@@ -141,7 +141,7 @@ export const notas = [
     position_do_3: [74, -12],
   },
   {
-    name: 'La',
+    name: 'Lá',
     cifra: 'A',
     position_sol: [-35, 49, 134],
     position_fa: [74, -12],

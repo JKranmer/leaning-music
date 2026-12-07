@@ -6,8 +6,8 @@ export const useSequencyNotes = () => {
   const optionsClave = [
     { value: 'sol', text: 'Sol', url: 'sol' },
     { value: 'fa', text: 'Fá', url: 'fa' },
-    { value: 'do', text: 'Dó', url: 'do' },
-    { value: 'do-line-3', text: 'Dó3', url: 'do' },
+    { value: 'do', text: 'Dó (4ª linha)', url: 'do' },
+    { value: 'do-line-3', text: 'Dó (3ª linha)', url: 'do' },
   ];
   const typeClave = ref(optionsClave[0]);
   const toggleClave = () => {
