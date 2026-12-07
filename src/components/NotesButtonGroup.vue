@@ -8,6 +8,12 @@
       :disabled="!isStart"
       @click="handleNoteClick(index)"
       class="w-auto"
+      :class="{
+        'ring-4 ring-teal-300 ring-offset-2 ring-offset-primary-900':
+          revealedIndex === index,
+      }"
+      :background="revealedIndex === index ? 'bg-teal-700' : undefined"
+      :data-revealed="revealedIndex === index ? 'true' : undefined"
     >
       {{ isCifra ? nota.cifra : nota.name }}
     </btn>
@@ -22,6 +28,8 @@ import { notas } from '@/common/AllPositionNotas';
 interface Props {
   isStart: boolean;
   isCifra: boolean;
+  /** Índice da nota certa a destacar depois de um erro. */
+  revealedIndex?: number | null;
 }
 
 defineProps<Props>();

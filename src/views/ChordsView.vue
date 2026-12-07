@@ -81,9 +81,15 @@
               </Staff>
             </div>
             <!-- btn group -->
+            <p
+              class="w-full -my-6 min-h-[1.75rem] text-center text-lg font-bold text-rose-200"
+            >
+              <span v-if="revealedName">Era {{ revealedName }}</span>
+            </p>
             <NotesButtonGroup
               :is-start="gameState.isStart.value"
               :is-cifra="isCifra"
+              :revealed-index="revealedIndex"
               @note-selected="onNoteSelected"
             />
           </div>
@@ -145,6 +151,7 @@ import {
 import SvgIcon from '@jamescoyle/vue-icon';
 import { mdilPlay } from '@mdi/light-js';
 import { useChords } from '@/hooks/useChords.js';
+import { useAnswerReveal } from '@/hooks/useAnswerReveal.js';
 
 const {
   toggleClave,
@@ -161,6 +168,8 @@ const {
 onMounted(() => {
   resetState();
 });
+
+const { revealedIndex, revealedName, reveal } = useAnswerReveal();
 
 // Estado da validação
 const validationResult = ref<{ isValid: boolean; error?: string } | undefined>(
@@ -204,38 +213,7 @@ const handleValidateNote = (
   const result = validateNoteSelection(noteIndex, gameState, claveType);
 
   if (!result.isValid && !result.error) {
-    const selectedName = notas[noteIndex]?.name ?? '?';
-    const claveKey = ClaveLabel[
-      claveType as keyof typeof ClaveLabel
-    ] as keyof (typeof notas)[0];
-    if (type_interval.value === VALIDATION_MODES.CLAVE) {
-      const correct = notas.find(n =>
-        (n[claveKey] as number[] | undefined)?.includes(
-          gameState.currentPosition,
-        ),
-      );
-      console.error(
-        `Errou! Nota na pauta: "${correct?.name ?? '?'}" (pos: ${gameState.currentPosition}px) | Selecionado: "${selectedName}" | Correto: "${correct?.name ?? '?'}"`,
-      );
-    } else {
-      const claveKey2 = ClaveLabel[
-        claveType as keyof typeof ClaveLabel
-      ] as keyof (typeof notas)[0];
-      const currentNote = notas.find(n =>
-        (n[claveKey2] as number[] | undefined)?.includes(
-          gameState.currentPosition,
-        ),
-      );
-      const currentNoteIdx = currentNote ? notas.indexOf(currentNote) : -1;
-      const targetNoteIdx =
-        currentNoteIdx >= 0
-          ? (currentNoteIdx + currentInterval.value.steps) % notas.length
-          : -1;
-      const correctName = targetNoteIdx >= 0 ? notas[targetNoteIdx].name : '?';
-      console.error(
-        `Errou! Nota na pauta: "${currentNote?.name ?? '?'}" (pos: ${gameState.currentPosition}px) | Selecionado: "${selectedName}" | Correto (${currentInterval.value.name} acima): "${correctName}"`,
-      );
-    }
+    reveal(findCorrectNoteIndex(gameState.currentPosition, claveType));
   }
 
   validationResult.value = result;
@@ -245,6 +223,24 @@ const handleValidateNote = (
     validationResult.value = undefined;
     if (isIntervalMode.value) regenerateInterval();
   }, 100);
+};
+
+// Índice (em `notas`) da resposta certa para a nota atual: a própria nota
+// no modo leitura, ou a nota N graus acima no modo intervalo.
+const findCorrectNoteIndex = (
+  currentPosition: number,
+  claveType: string,
+): number => {
+  const claveKey = ClaveLabel[
+    claveType as keyof typeof ClaveLabel
+  ] as keyof (typeof notas)[0];
+  const currentIdx = notas.findIndex(n =>
+    (n[claveKey] as number[] | undefined)?.includes(currentPosition),
+  );
+  if (currentIdx < 0) return -1;
+  return type_interval.value === VALIDATION_MODES.CLAVE
+    ? currentIdx
+    : (currentIdx + currentInterval.value.steps) % notas.length;
 };
 
 // Validação principal com melhor estrutura

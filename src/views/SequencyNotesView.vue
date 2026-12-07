@@ -66,9 +66,15 @@
               </Staff>
             </div>
             <!-- btn group -->
+            <p
+              class="w-full -my-6 min-h-[1.75rem] text-center text-lg font-bold text-rose-200"
+            >
+              <span v-if="revealedName">Era {{ revealedName }}</span>
+            </p>
             <NotesButtonGroup
               :is-start="gameState.isStart.value"
               :is-cifra="isCifra"
+              :revealed-index="revealedIndex"
               @note-selected="onSequenceNoteSelected"
             />
           </div>
@@ -132,6 +138,7 @@ import SvgIcon from '@jamescoyle/vue-icon';
 import { mdilPlay } from '@mdi/light-js';
 import { useSequencyNotes } from '@/hooks/useSequencyNotes.js';
 import { notas, ClaveLabel } from '@/common/AllPositionNotas.js';
+import { useAnswerReveal } from '@/hooks/useAnswerReveal.js';
 
 // Tipo para uma nota musical
 interface Note {
@@ -154,6 +161,8 @@ const {
   currentChordState,
   toggleChordState,
 } = useSequencyNotes();
+
+const { revealedIndex, revealedName, reveal } = useAnswerReveal();
 
 // Estado da validação
 const validationResult = ref<{ isValid: boolean; error?: string } | undefined>(
@@ -660,6 +669,10 @@ const handleValidateNote = (noteIndex: number): void => {
   const isValid = selectedNote.name === tonicNote.name;
 
   validationResult.value = { isValid };
+
+  if (!isValid) {
+    reveal(notas.findIndex(n => n.name === tonicNote.name));
+  }
 
   // if (!isValid) {
   //   const chordNotes = currentGameChord.chord.map(n => n.name).join('-');
