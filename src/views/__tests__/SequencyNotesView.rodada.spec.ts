@@ -222,4 +222,16 @@ describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)
     expect(w.text()).not.toContain('Era ');
     expect(w.get('ul').text()).toMatch(/^1\s*\/\s*21/);
   });
+
+  it('D10: a rodada não escreve no console (nada revela a resposta)', async () => {
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+    try {
+      const w = montar();
+      await iniciar(w);
+      await jogarAcertando(w, 'sol');
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
+  });
 });

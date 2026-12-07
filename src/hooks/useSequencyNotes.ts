@@ -75,9 +75,6 @@ export const useSequencyNotes = () => {
     selectedNoteIndex: number,
     currentChord: number[],
   ): boolean => {
-    console.log('selectedNoteIndex:', selectedNoteIndex);
-    console.log('currentChord:', currentChord);
-
     // Verificar se há acorde atual
     if (currentChord.length === 0) return false;
 

@@ -637,11 +637,6 @@ const initializeGame = () => {
 
   if (allChords.value.length > 0) {
     currentChord.value = allChords.value[0].chord;
-    console.log('Jogo inicializado com', allChords.value.length, 'acordes');
-    console.log(
-      'Primeiro acorde:',
-      currentChord.value.map(n => n.name).join(' - '),
-    );
   }
 };
 
@@ -650,12 +645,7 @@ const nextChord = () => {
   currentGameIndex.value++;
   if (currentGameIndex.value < allChords.value.length) {
     currentChord.value = allChords.value[currentGameIndex.value].chord;
-    console.log(
-      `Acorde ${currentGameIndex.value + 1}/${allChords.value.length}:`,
-      currentChord.value.map(n => n.name).join(' - '),
-    );
   } else {
-    console.log('Fim do jogo!');
     currentChord.value = [];
   }
 };
@@ -714,15 +704,6 @@ const handleValidateNote = (noteIndex: number): void => {
   if (!isValid) {
     reveal(notas.findIndex(n => n.name === tonicNote.name));
   }
-
-  // if (!isValid) {
-  //   const chordNotes = currentGameChord.chord.map(n => n.name).join('-');
-  //   const positions = currentGameChord.positions.join(', ');
-  //   console.error(
-  //     `Errou! Acorde na pauta: "${chordNotes}" (pos: [${positions}]px) | T\u00f4nica: "${tonicNote.name}" | Selecionado: "${selectedNote.name}"`,
-  //   );
-  // }
-
 
   // Limpar resultado da validação
   setTimeout(() => {
