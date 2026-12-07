@@ -360,4 +360,68 @@ describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => 
     expect(w.find('section[aria-labelledby="result-title"]').exists()).toBe(false);
     expect(placar(w)).toContain('2 / 19');
   });
+
+  // Revalidação do Theo (D5): bordas da pausa depois de um erro.
+  it('D5: erro na 19ª nota segura a nota e só depois abre o painel, sem resposta extra', async () => {
+    const w = montar();
+    await iniciar(w);
+    for (let i = 0; i < 18; i++) {
+      await tecla(notas[indiceDaNota('sol', posicaoAtual(w))].cifra);
+    }
+    const ultima = posicaoAtual(w);
+    const certa = indiceDaNota('sol', ultima);
+    document.body.dispatchEvent(
+      new KeyboardEvent('keyup', { key: notas[(certa + 1) % 7].cifra, bubbles: true }),
+    );
+    await flushPromises();
+    // ainda na pauta, com a resposta; tecla extra ignorada
+    expect(w.find('section[aria-labelledby="result-title"]').exists()).toBe(false);
+    expect(posicaoAtual(w)).toBe(ultima);
+    expect(w.text()).toContain(`Era ${notas[certa].name}`);
+    document.body.dispatchEvent(
+      new KeyboardEvent('keyup', { key: notas[certa].cifra, bubbles: true }),
+    );
+    await flushPromises();
+    await esperarRevelacao();
+    const painel = w.get('section[aria-labelledby="result-title"]');
+    expect(painel.get('[data-stat="acertos"]').text()).toBe('18 / 19');
+    expect(painel.get('[data-stat="erros"]').text()).toBe('1');
+    expect(painel.get('[data-mistakes]').text()).toContain(notas[certa].name);
+  });
+
+  it('D5: no modo intervalo, o intervalo e a nota não mudam durante a revelação', async () => {
+    const w = montar();
+    await botao(w, 'Modo: Leitura')!.trigger('click');
+    await iniciar(w);
+    const graus: Record<string, number> = { '2ª': 1, '3ª': 2, '4ª': 3, '5ª': 4, '6ª': 5, '7ª': 6 };
+    const intervalo = w.get('strong.text-teal-300').text();
+    const pos = posicaoAtual(w);
+    const alvo = (indiceDaNota('sol', pos) + graus[intervalo]) % 7;
+    document.body.dispatchEvent(
+      new KeyboardEvent('keyup', { key: notas[(alvo + 1) % 7].cifra, bubbles: true }),
+    );
+    await flushPromises();
+    vi.advanceTimersByTime(REVEAL_DURATION - 50); // passa dos 100 ms de limpeza da view
+    await flushPromises();
+    expect(w.get('strong.text-teal-300').text()).toBe(intervalo);
+    expect(posicaoAtual(w)).toBe(pos);
+    expect(w.text()).toContain(`Era ${notas[alvo].name}`);
+    await esperarRevelacao();
+    expect(placar(w)).toContain('1 / 19');
+    expect(w.text()).not.toContain('Era ');
+  });
+
+  it('D5: sair da tela durante a revelação não deixa timer pendente nem avanço', async () => {
+    const w = montar();
+    await iniciar(w);
+    const certa = indiceDaNota('sol', posicaoAtual(w));
+    document.body.dispatchEvent(
+      new KeyboardEvent('keyup', { key: notas[(certa + 1) % 7].cifra, bubbles: true }),
+    );
+    await flushPromises();
+    w.unmount();
+    wrapper = null;
+    vi.advanceTimersByTime(200); // limpeza de 100 ms do validationResult da view
+    expect(vi.getTimerCount()).toBe(0);
+  });
 });

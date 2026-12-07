@@ -223,4 +223,24 @@ describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)
       log.mockRestore();
     }
   });
+
+  // Revalidação do Theo (D5): erro no último acorde.
+  it('D5: erro no último acorde segura o acorde e depois abre o painel', async () => {
+    const w = montar();
+    await iniciar(w);
+    const total = totalDoPlacar(w);
+    for (let i = 0; i < total - 1; i++) {
+      await tecla(notas[tonicaDe('sol', posicoesDoAcorde(w))].cifra);
+    }
+    const ultimo = posicoesDoAcorde(w);
+    const tonica = tonicaDe('sol', ultimo);
+    await teclaSemEsperar(notas[(tonica + 1) % 7].cifra);
+    expect(w.find('section[aria-labelledby="result-title"]').exists()).toBe(false);
+    expect(posicoesDoAcorde(w)).toEqual(ultimo);
+    await teclaSemEsperar(notas[tonica].cifra); // ignorada
+    await esperarRevelacao();
+    const painel = w.get('section[aria-labelledby="result-title"]');
+    expect(painel.get('[data-stat="acertos"]').text()).toBe(`${total - 1} / ${total}`);
+    expect(painel.get('[data-stat="erros"]').text()).toBe('1');
+  });
 });
