@@ -87,7 +87,7 @@
             <div
               class="flex justify-center flex-col h-[12.5rem] scale-110 sm:scale-125 sm:my-4"
             >
-              <Staff :class="classOutPautaChord">
+              <Staff :class="gameState.isStart.value ? classOutPautaChord : ''">
                 <ChordNotes
                   v-show="gameState.isStart.value"
                   :positions="currentChordPositions"

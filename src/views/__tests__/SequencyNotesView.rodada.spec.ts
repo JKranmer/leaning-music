@@ -171,11 +171,9 @@ describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)
     expect(w.get('[data-mistakes]').text()).toContain(notas[tonica].name);
   });
 
-  // Defeito conhecido (triagem do Theo, item b): antes de iniciar, as notas
-  // do acorde estão ocultas (v-show), mas a classe de linha suplementar é
-  // calculada com elas e a pauta pode mostrar linha suplementar solta.
-  // Quando for corrigido, troque `it.fails` por `it`.
-  it.fails('antes de iniciar a pauta não tem linha suplementar', async () => {
+  // D2 (corrigido): antes de iniciar, as notas do acorde estão ocultas
+  // (v-show), mas a classe de linha suplementar era aplicada mesmo assim.
+  it('antes de iniciar a pauta não tem linha suplementar', async () => {
     // força o primeiro acorde a ser o de posição mais aguda/grave possível
     for (let tentativa = 0; tentativa < 30; tentativa++) {
       const w = montar();
