@@ -1,9 +1,10 @@
 <template>
   <button
-    class="pt-2 pb-1 px-5 border-none rounded-md font-bold uppercase letter-spacing-[1px] cursor-pointer transition-opacity hover:bg-opacity-80 active:opacity-50 disabled:opacity-40 disabled:cursor-not-allowed inline-block align-middle"
+    type="button"
+    class="pt-2 pb-1 px-5 border border-transparent rounded-md font-bold uppercase tracking-[1px] cursor-pointer transition-opacity enabled:hover:bg-opacity-80 enabled:active:opacity-50 disabled:cursor-not-allowed disabled:border-dashed disabled:border-stone-500 disabled:bg-primary-900 disabled:text-stone-400 inline-block align-middle"
     :class="
       props.background
-        ? `${props.background} text-stone-200`
+        ? `${props.background} text-stone-100`
         : 'bg-stone-300 text-stone-900'
     "
   >
@@ -12,7 +13,6 @@
 </template>
 
 <script lang="ts" setup>
-import { defineProps } from 'vue';
 const props = defineProps<{
   background?: string;
 }>();

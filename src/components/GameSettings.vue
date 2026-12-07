@@ -1,58 +1,93 @@
 <template>
   <div
-    class="flex justify-center items-center gap-4 flex-wrap"
-    :class="{ 'pointer-events-none opacity-40': isStart }"
+    role="group"
+    aria-label="Configurações do jogo"
+    class="flex justify-center items-center gap-3 flex-wrap"
   >
-    <p class="cursor-pointer m-0" @click="handleToggleClave">
+    <button
+      type="button"
+      :class="controlClass"
+      :disabled="isStart"
+      @click="handleToggleClave"
+    >
       Clave de <badge>{{ typeClave.text }}</badge>
-    </p>
-    <p @click="handleToggleCifra" class="cursor-pointer m-0">
-      Cifra:
-      <badge>{{ isCifra ? 'sim' : 'não' }}</badge>
-    </p>
-    <p
+    </button>
+    <button
+      type="button"
+      :class="controlClass"
+      :disabled="isStart"
+      :aria-pressed="isCifra"
+      @click="handleToggleCifra"
+    >
+      Cifra: <badge>{{ isCifra ? 'sim' : 'não' }}</badge>
+    </button>
+    <button
       v-if="currentDifficulty"
-      class="cursor-pointer m-0"
+      type="button"
+      :class="controlClass"
+      :disabled="isStart"
       @click="handleToggleDifficulty"
     >
-      Dificuldade:
-      <badge>{{ currentDifficulty.text }}</badge>
-    </p>
-    <p
+      Dificuldade: <badge>{{ currentDifficulty.text }}</badge>
+    </button>
+    <button
       v-if="currentChordState"
-      class="cursor-pointer m-0"
+      type="button"
+      :class="controlClass"
+      :disabled="isStart"
       @click="handleToggleChordState"
     >
-      Estado:
-      <badge>{{ currentChordState.text }}</badge>
-    </p>
-    <div
+      Estado: <badge>{{ currentChordState.text }}</badge>
+    </button>
+    <button
       v-if="!currentChordState"
-      @click="handleToggleVolume"
-      class="cursor-pointer p-4"
-    >
-      <svg-icon
-        type="mdi"
-        :path="hasVolume ? mdilVolumeHigh : mdilVolumeOff"
-      ></svg-icon>
-    </div>
-    <p
-      v-if="!currentChordState"
-      class="cursor-pointer m-0"
+      type="button"
+      :class="controlClass"
+      :disabled="isStart"
       @click="handleToggleIntervalMode"
     >
       Modo: <badge>{{ isIntervalMode ? 'Intervalo' : 'Leitura' }}</badge>
-    </p>
-    <p
+    </button>
+    <button
       v-if="isIntervalMode && intervalFilter !== undefined"
-      class="cursor-pointer m-0"
+      type="button"
+      :class="controlClass"
+      :disabled="isStart"
       @click="handleToggleIntervalFilter"
     >
       Intervalo: <badge>{{ intervalFilter }}</badge>
-    </p>
-    <div @click="handleToggleAnswer" class="cursor-pointer p-4">
-      <svg-icon type="mdi" :path="hasAnswer ? mdilEye : mdilEyeOff"></svg-icon>
-    </div>
+    </button>
+    <button
+      v-if="!currentChordState"
+      type="button"
+      :class="iconClass"
+      :disabled="isStart"
+      aria-label="Som"
+      :aria-pressed="hasVolume"
+      :title="hasVolume ? 'Som ligado' : 'Som desligado'"
+      @click="handleToggleVolume"
+    >
+      <svg-icon
+        type="mdi"
+        aria-hidden="true"
+        :path="hasVolume ? mdilVolumeHigh : mdilVolumeOff"
+      ></svg-icon>
+    </button>
+    <button
+      type="button"
+      :class="iconClass"
+      :disabled="isStart"
+      aria-label="Mostrar resposta"
+      :aria-pressed="hasAnswer"
+      :title="hasAnswer ? 'Resposta visível' : 'Resposta oculta'"
+      @click="handleToggleAnswer"
+    >
+      <svg-icon
+        type="mdi"
+        aria-hidden="true"
+        :path="hasAnswer ? mdilEye : mdilEyeOff"
+      ></svg-icon>
+    </button>
   </div>
 </template>
 
@@ -91,6 +126,13 @@ interface Emits {
 
 defineProps<Props>();
 const emit = defineEmits<Emits>();
+
+// Visual de chip/controle: borda, hover e estado desabilitado tracejado
+// (não depende só de opacidade).
+const baseControl =
+  'group inline-flex items-center gap-2 rounded-full border border-primary-500 bg-primary-900 text-stone-100 transition-colors enabled:hover:border-teal-300 enabled:hover:bg-primary-500/30 disabled:cursor-not-allowed disabled:border-dashed disabled:border-stone-500 disabled:bg-transparent disabled:text-stone-400';
+const controlClass = `${baseControl} py-1 pl-3 pr-1`;
+const iconClass = `${baseControl} p-2`;
 
 const handleToggleClave = () => emit('toggle-clave');
 const handleToggleCifra = () => emit('toggle-cifra');

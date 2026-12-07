@@ -18,7 +18,7 @@
       }"
     >
       <div
-        class="transition sm:flex sm:justify-center sm:items-center bg-primary-950 h-full min-h-screen"
+        class="transition sm:flex sm:justify-center sm:items-center bg-primary-950 text-stone-100 h-full min-h-screen"
         :class="feedback.classFeedback.value"
       >
         <div class="box-border my-0 mx-auto max-w-[40.625rem] p-8 w-full">
@@ -108,8 +108,14 @@
                 gameState.isStart.value
               "
               class="pt-0 pb-0"
+              aria-label="Tocar a nota de novo"
+              title="Tocar a nota de novo"
             >
-              <svg-icon type="mdi" :path="mdilPlay"></svg-icon>
+              <svg-icon
+                type="mdi"
+                aria-hidden="true"
+                :path="mdilPlay"
+              ></svg-icon>
             </btn>
           </div>
           <div v-show="gameState.messageEnd.value">
