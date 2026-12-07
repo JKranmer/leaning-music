@@ -180,6 +180,7 @@ import { mdilPlay } from '@mdi/light-js';
 import { useSequencyNotes } from '@/hooks/useSequencyNotes.js';
 import { notas, ClaveLabel } from '@/common/AllPositionNotas.js';
 import { useAnswerReveal } from '@/hooks/useAnswerReveal.js';
+import { chordLedgerClass } from '@/common/ledgerLines.js';
 
 // Tipo para uma nota musical
 interface Note {
@@ -243,50 +244,9 @@ const currentChordPositions = computed(() => {
 });
 
 // Classe para acordes fora da pauta (similar ao classOutPauta para notas individuais)
-const classOutPautaChord = computed(() => {
-  const positions = currentChordPositions.value;
-  if (positions.length === 0) return '';
-
-  let result = '';
-  let hasTopOut = false;
-  let hasBottomOut = false;
-  let hasSecondLineTop = false;
-  let hasSecondLineBottom = false;
-
-  // Verificar cada posição do acorde
-  positions.forEach(position => {
-    // Posições muito altas (acima da pauta)
-    if (position < -23) {
-      hasTopOut = true;
-      if (position < -47) {
-        hasSecondLineTop = true;
-      }
-    }
-    // Posições muito baixas (abaixo da pauta)
-    else if (position > 108) {
-      hasBottomOut = true;
-      if (position >= 122) {
-        hasSecondLineBottom = true;
-      }
-    }
-  });
-
-  // Construir a classe baseada nas condições encontradas
-  if (hasTopOut && hasBottomOut) {
-    result = 'out top bottom';
-  } else if (hasTopOut) {
-    result = 'out top';
-  } else if (hasBottomOut) {
-    result = 'out bottom';
-  }
-
-  // Adicionar linhas suplementares se necessário
-  if (hasSecondLineTop || hasSecondLineBottom) {
-    result += ' second_line';
-  }
-
-  return result;
-});
+const classOutPautaChord = computed(() =>
+  chordLedgerClass(currentChordPositions.value),
+);
 
 // Função para determinar o estado de um acorde
 // Sistema: valor maior = nota mais grave (nota no baixo)
