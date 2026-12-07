@@ -1,6 +1,5 @@
 {
   "compilerOptions": {
-    "ignoreDeprecations": "6.0",
     "baseUrl": ".",
     "paths": {
       "@/*": ["./src/*"]
@@ -17,10 +16,7 @@
 
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
-    "outDir": "dist",
-    "rootDir": "src",
-    "declaration": true,
-    "declarationDir": "types"
+    "noEmit": true
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]

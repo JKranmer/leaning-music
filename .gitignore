@@ -11,6 +11,8 @@ node_modules
 .DS_Store
 dist
 dist-ssr
+# declaracoes geradas pelo vue-tsc (saida de build, nao versionar)
+/types
 coverage
 *.local
 
