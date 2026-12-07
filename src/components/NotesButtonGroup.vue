@@ -7,7 +7,8 @@
       :key="index"
       :disabled="!isStart"
       @click="handleNoteClick(index)"
-      class="w-auto"
+      class="relative w-auto"
+      :aria-keyshortcuts="nota.cifra"
       :class="{
         'ring-4 ring-teal-300 ring-offset-2 ring-offset-primary-900':
           revealedIndex === index,
@@ -16,6 +17,13 @@
       :data-revealed="revealedIndex === index ? 'true' : undefined"
     >
       {{ isCifra ? nota.cifra : nota.name }}
+      <span
+        v-if="!isCifra"
+        aria-hidden="true"
+        data-shortcut
+        class="absolute top-0.5 right-1 text-xs leading-none font-normal opacity-80"
+        >{{ nota.cifra }}</span
+      >
     </btn>
   </div>
 </template>
