@@ -1,5 +1,6 @@
 <template>
   <GameContainer
+    :clave="typeClave.value"
     :validation-result="validationResult"
     :record-key="recordKey"
     :record-label="recordLabel"

@@ -30,7 +30,6 @@ import { useGameSettings } from '@/hooks/useGameSettings.js';
 import { useGameState } from '@/hooks/useGameState.js';
 import { useNoteName } from '@/hooks/useNoteName.js';
 import { useKeyboardInput } from '@/hooks/useKeyboardInput.js';
-import { useChords } from '@/hooks/useChords.js';
 import { useBestScore, type BestRecord } from '@/hooks/useBestScore.js';
 
 interface GameState {
@@ -48,6 +47,8 @@ const emit = defineEmits<{
 
 // Props para receber resultado da validação
 const props = defineProps<{
+  /** Clave da tela ('sol', 'fa', 'do', 'do-line-3'); cada view informa a sua. */
+  clave: string;
   validationResult?: { isValid: boolean; error?: string; correctName?: string };
   useCustomEndGameLogic?: boolean;
   totalExercises?: number;
@@ -84,7 +85,6 @@ const feedback = useFeedback();
 const gameSettings = useGameSettings();
 const gameState = useGameState();
 const noteName = useNoteName();
-const { typeClave } = useChords();
 const bestScore = useBestScore();
 
 const mistakes = ref<string[]>([]);
@@ -140,10 +140,14 @@ const finishRound = (): void => {
   };
 };
 
+// Nota a tocar: a sorteada pelo próprio GameContainer, na clave da view.
+// Na lógica customizada (acordes) a view controla os exercícios e o sorteio
+// interno não é o que está na pauta, então não há nota a tocar.
 const currentNoteName = computed(() => {
+  if (props.useCustomEndGameLogic) return '';
   return noteName.getNoteName(
     gameState.gameState.value.currentPosition,
-    typeClave.value.value,
+    props.clave,
   );
 });
 
@@ -194,7 +198,7 @@ const handleNoteSelection = (noteIndex: number): void => {
     'validateNote',
     noteIndex,
     gameState.gameState.value,
-    typeClave.value.value,
+    props.clave,
   );
 };
 
