@@ -16,13 +16,17 @@ describe('nomes das notas e das claves', () => {
   });
 
   it('a clave de Dó informa a linha', () => {
-    const { typeClave, toggleClave, resetState } = useChords();
-    resetState();
-    const textos: string[] = [];
-    for (let i = 0; i < 4; i++) {
-      textos.push(typeClave.value.text);
-      toggleClave();
-    }
-    expect(textos).toEqual(['Sol', 'Fá', 'Dó (4ª linha)', 'Dó (3ª linha)']);
+    const { typeClave, setClave, claveOptions } = useChords();
+    expect(claveOptions.map(c => c.text)).toEqual([
+      'Sol',
+      'Fá',
+      'Dó (4ª linha)',
+      'Dó (3ª linha)',
+    ]);
+    setClave('do-line-3');
+    expect(typeClave.value.text).toBe('Dó (3ª linha)');
+    setClave('inexistente');
+    expect(typeClave.value.text).toBe('Dó (3ª linha)');
+    setClave('sol');
   });
 });

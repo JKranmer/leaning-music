@@ -1,9 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { mount } from '@vue/test-utils';
 import GameSettings from '../GameSettings.vue';
+import { CLAVE_OPTIONS } from '../../common/claves.js';
 
 const baseProps = {
-  typeClave: { text: 'Sol', value: 'sol', url: 'sol' },
+  typeClave: CLAVE_OPTIONS[0],
+  claveOptions: CLAVE_OPTIONS,
   isCifra: false,
   hasVolume: false,
   hasAnswer: true,
@@ -14,8 +16,8 @@ describe('GameSettings', () => {
   it('renderiza os controles como <button type="button">, sem <p> clicável', () => {
     const wrapper = mount(GameSettings, { props: baseProps });
     const buttons = wrapper.findAll('button');
-    // clave, cifra, modo, som, resposta
-    expect(buttons).toHaveLength(5);
+    // cifra, modo, som, resposta (a clave é um grupo de rádios)
+    expect(buttons).toHaveLength(4);
     buttons.forEach(b => expect(b.attributes('type')).toBe('button'));
     expect(wrapper.findAll('p')).toHaveLength(0);
   });
@@ -34,14 +36,14 @@ describe('GameSettings', () => {
     const wrapper = mount(GameSettings, { props: baseProps });
     const byText = (t: string) =>
       wrapper.findAll('button').find(b => b.text().includes(t))!;
-    await byText('Clave').trigger('click');
+    await wrapper.get('input[value="fa"]').setValue();
     await byText('Cifra').trigger('click');
     await byText('Modo').trigger('click');
     await wrapper.get('[aria-label="Som"]').trigger('click');
     await wrapper.get('[aria-label="Mostrar resposta"]').trigger('click');
     expect(Object.keys(wrapper.emitted())).toEqual(
       expect.arrayContaining([
-        'toggle-clave',
+        'set-clave',
         'toggle-cifra',
         'toggle-interval-mode',
         'toggle-volume',
@@ -54,10 +56,9 @@ describe('GameSettings', () => {
     const wrapper = mount(GameSettings, {
       props: { ...baseProps, isStart: true },
     });
-    const buttons = wrapper.findAll('button');
-    buttons.forEach(b => expect(b.attributes('disabled')).toBeDefined());
-    await buttons[0].trigger('click');
-    expect(wrapper.emitted('toggle-clave')).toBeUndefined();
+    const controls = wrapper.findAll('button, input');
+    expect(controls.length).toBeGreaterThan(4);
+    controls.forEach(c => expect(c.attributes('disabled')).toBeDefined());
   });
 
   it('mostra dificuldade e estado no modo acordes, sem som nem modo', () => {

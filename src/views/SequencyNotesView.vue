@@ -25,13 +25,14 @@
           <div>
             <GameSettings
               :type-clave="typeClave"
+              :clave-options="claveOptions"
               :is-cifra="isCifra"
               :has-volume="audio.hasVolume.value"
               :has-answer="gameSettings.hasAnswer.value"
               :is-start="gameState.isStart.value"
               :current-difficulty="currentDifficulty"
               :current-chord-state="currentChordState"
-              @toggle-clave="toggleClave"
+              @set-clave="setClave"
               @toggle-cifra="toggleCifra"
               @toggle-answer="gameSettings.toggleAnswer"
               @toggle-difficulty="toggleDifficulty"
@@ -164,7 +165,8 @@ interface Note {
 }
 
 const {
-  toggleClave,
+  setClave,
+  claveOptions,
   typeClave,
   toggleCifra,
   isCifra,

@@ -1,4 +1,5 @@
 import { ref, computed } from 'vue';
+import { CLAVE_OPTIONS, findClave } from '../common/claves.js';
 
 const INTERVALS = [
   { steps: 1, name: '2ª' },
@@ -10,13 +11,7 @@ const INTERVALS = [
 ];
 
 // Estado no nível de módulo (singleton) — compartilhado entre todas as instâncias
-const optionsClave = [
-  { value: 'sol', text: 'Sol', url: 'sol' },
-  { value: 'fa', text: 'Fá', url: 'fa' },
-  { value: 'do', text: 'Dó (4ª linha)', url: 'do' },
-  { value: 'do-line-3', text: 'Dó (3ª linha)', url: 'do' },
-];
-const typeClave = ref(optionsClave[0]);
+const typeClave = ref(CLAVE_OPTIONS[0]);
 const isCifra = ref(false);
 const intervalFilter = ref<number | null>(null);
 const currentInterval = ref({
@@ -25,21 +20,9 @@ const currentInterval = ref({
 
 export const useChords = () => {
   // CLAVE
-  const toggleClave = () => {
-    switch (typeClave.value.value) {
-      case 'sol':
-        typeClave.value = optionsClave[1];
-        break;
-      case 'do-line-3':
-        typeClave.value = optionsClave[0];
-        break;
-      case 'fa':
-        typeClave.value = optionsClave[2];
-        break;
-      case 'do':
-        typeClave.value = optionsClave[3];
-        break;
-    }
+  const setClave = (value: string) => {
+    const option = findClave(value);
+    if (option) typeClave.value = option;
   };
 
   // CIFRA
@@ -71,14 +54,15 @@ export const useChords = () => {
   };
 
   const resetState = () => {
-    typeClave.value = optionsClave[0];
+    typeClave.value = CLAVE_OPTIONS[0];
     isCifra.value = false;
     intervalFilter.value = null;
     regenerateInterval();
   };
 
   return {
-    toggleClave,
+    setClave,
+    claveOptions: CLAVE_OPTIONS,
     typeClave,
     toggleCifra,
     isCifra,

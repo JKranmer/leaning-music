@@ -25,13 +25,14 @@
           <div>
             <GameSettings
               :type-clave="typeClave"
+              :clave-options="claveOptions"
               :is-cifra="isCifra"
               :has-volume="audio.hasVolume.value"
               :has-answer="gameSettings.hasAnswer.value"
               :is-start="gameState.isStart.value"
               :is-interval-mode="isIntervalMode"
               :interval-filter="intervalFilterLabel"
-              @toggle-clave="toggleClave"
+              @set-clave="setClave"
               @toggle-cifra="toggleCifra"
               @toggle-volume="audio.toggleVolume"
               @toggle-answer="gameSettings.toggleAnswer"
@@ -166,7 +167,8 @@ import { useChords } from '@/hooks/useChords.js';
 import { useAnswerReveal } from '@/hooks/useAnswerReveal.js';
 
 const {
-  toggleClave,
+  setClave,
+  claveOptions,
   typeClave,
   toggleCifra,
   isCifra,

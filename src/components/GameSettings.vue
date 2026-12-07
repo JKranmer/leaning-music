@@ -4,14 +4,13 @@
     aria-label="Configurações do jogo"
     class="flex justify-center items-center gap-3 flex-wrap"
   >
-    <button
-      type="button"
-      :class="controlClass"
+    <ClaveSelector
+      class="w-full"
+      :options="claveOptions"
+      :model-value="typeClave.value"
       :disabled="isStart"
-      @click="handleToggleClave"
-    >
-      Clave de <badge>{{ typeClave.text }}</badge>
-    </button>
+      @update:model-value="handleSetClave"
+    />
     <button
       type="button"
       :class="controlClass"
@@ -93,6 +92,8 @@
 
 <script setup lang="ts">
 import Badge from '@/components/Badge.vue';
+import ClaveSelector from '@/components/ClaveSelector.vue';
+import type { ClaveOption } from '@/common/claves.js';
 import SvgIcon from '@jamescoyle/vue-icon';
 import {
   mdilVolumeHigh,
@@ -103,6 +104,7 @@ import {
 
 interface Props {
   typeClave: { text: string; value: string; url: string };
+  claveOptions: readonly ClaveOption[];
   isCifra: boolean;
   hasVolume: boolean;
   hasAnswer: boolean;
@@ -114,7 +116,7 @@ interface Props {
 }
 
 interface Emits {
-  (e: 'toggle-clave'): void;
+  (e: 'set-clave', value: string): void;
   (e: 'toggle-cifra'): void;
   (e: 'toggle-volume'): void;
   (e: 'toggle-answer'): void;
@@ -134,7 +136,7 @@ const baseControl =
 const controlClass = `${baseControl} py-1 pl-3 pr-1`;
 const iconClass = `${baseControl} p-2`;
 
-const handleToggleClave = () => emit('toggle-clave');
+const handleSetClave = (value: string) => emit('set-clave', value);
 const handleToggleCifra = () => emit('toggle-cifra');
 const handleToggleVolume = () => emit('toggle-volume');
 const handleToggleAnswer = () => emit('toggle-answer');
