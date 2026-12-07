@@ -28,3 +28,7 @@ coverage
 *.sw?
 
 *.tsbuildinfo
+
+# Documentos internos (.md) ficam fora do versionamento; apenas o README da raiz é rastreado
+*.md
+!/README.md
