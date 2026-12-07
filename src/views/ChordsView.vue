@@ -59,10 +59,7 @@
               :has-answer="gameSettings.hasAnswer.value"
               :is-start="gameState.isStart.value"
               :current-note-name="
-                noteName.getNoteName(
-                  gameState.gameState.value.currentPosition,
-                  typeClave.value,
-                )
+                answerLabel(gameState.gameState.value.currentPosition)
               "
             />
             <p
@@ -311,6 +308,15 @@ const findCorrectNoteIndex = (
   return type_interval.value === VALIDATION_MODES.CLAVE
     ? currentIdx
     : (currentIdx + currentInterval.value.steps) % notas.length;
+};
+
+// Resposta exibida com "mostrar resposta": nome da nota (ou a cifra, se a
+// cifra estiver ligada), já considerando o modo intervalo.
+const answerLabel = (currentPosition: number | undefined): string => {
+  if (currentPosition === undefined) return '';
+  const note = notas[findCorrectNoteIndex(currentPosition, typeClave.value.value)];
+  if (!note) return '';
+  return isCifra.value ? note.cifra : note.name;
 };
 
 // Validação principal com melhor estrutura

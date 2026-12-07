@@ -57,7 +57,7 @@
               :total-notes="allChords.length"
               :has-answer="gameSettings.hasAnswer.value"
               :is-start="gameState.isStart.value"
-              :current-note-name="getCurrentChordName()"
+              :current-note-name="getCurrentAnswerLabel()"
             />
             <p
               v-if="!gameState.isStart.value"
@@ -693,6 +693,17 @@ const getCurrentChordName = (): string => {
   // Sempre pegar a tônica do acorde atual usando tonicNote
   const currentGameChord = allChords.value[currentGameIndex.value];
   return currentGameChord.tonicNote.name;
+};
+
+// Resposta exibida com "mostrar resposta": a tônica pelo nome ou pela cifra.
+const getCurrentAnswerLabel = (): string => {
+  if (
+    allChords.value.length === 0 ||
+    currentGameIndex.value >= allChords.value.length
+  )
+    return '';
+  const tonic = allChords.value[currentGameIndex.value].tonicNote;
+  return isCifra.value ? tonic.cifra : tonic.name;
 };
 
 // Função chamada quando uma nota é selecionada

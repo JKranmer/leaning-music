@@ -245,15 +245,24 @@ describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => 
     );
   });
 
-  // Defeito conhecido (triagem do Theo, item a): com "mostrar resposta" o
-  // placar exibe a cifra com oitava (ex.: "G4"), não o nome da nota.
-  // Quando for corrigido, troque `it.fails` por `it`.
-  it.fails('com mostrar resposta, o placar mostra o nome da nota, não a cifra com oitava', async () => {
+  // D1 (corrigido): com "mostrar resposta" o placar exibia a cifra com
+  // oitava (ex.: "G4") em vez do nome da nota.
+  it('com mostrar resposta, o placar mostra o nome da nota, não a cifra com oitava', async () => {
     const w = montar();
     await w.get('[aria-label="Mostrar resposta"]').trigger('click');
     await iniciar(w);
     const nome = notas[indiceDaNota('sol', posicaoAtual(w))].name;
     const erros = w.findAll('li').find(li => li.text().startsWith('Erros'))!;
     expect(erros.text()).toBe(`Erros: 0 - ${nome}`);
+  });
+
+  it('D1: com mostrar resposta e cifra ligada, o placar mostra a cifra sem oitava', async () => {
+    const w = montar();
+    await w.get('[aria-label="Mostrar resposta"]').trigger('click');
+    await botao(w, 'Cifra: não')!.trigger('click');
+    await iniciar(w);
+    const cifra = notas[indiceDaNota('sol', posicaoAtual(w))].cifra;
+    const erros = w.findAll('li').find(li => li.text().startsWith('Erros'))!;
+    expect(erros.text()).toBe(`Erros: 0 - ${cifra}`);
   });
 });
