@@ -95,9 +95,7 @@
             >
               Era {{ revealedName }}
             </p>
-            <div
-              class="flex justify-center flex-col h-[12.5rem] scale-110 sm:scale-125 sm:my-4"
-            >
+            <StaffFrame>
               <Staff :class="gameState.isStart.value ? classOutPautaChord : ''">
                 <ChordNotes
                   v-show="gameState.isStart.value"
@@ -111,7 +109,7 @@
                   :type="typeClave.value"
                 />
               </Staff>
-            </div>
+            </StaffFrame>
             <!-- btn group -->
             <NotesButtonGroup
               :is-start="gameState.isStart.value"
@@ -175,6 +173,7 @@ import GameContainer from '@/components/GameContainer.vue';
 import ChordNotes from '@/components/ChordNotes.vue';
 import ChordsType from '@/components/ChordsType.vue';
 import Staff from '@/components/Staff.vue';
+import StaffFrame from '@/components/StaffFrame.vue';
 import GameSettings from '@/components/GameSettings.vue';
 import ScoreBoard from '@/components/ScoreBoard.vue';
 import ResultPanel from '@/components/ResultPanel.vue';
