@@ -3,18 +3,7 @@ import { mount, flushPromises, RouterLinkStub, type VueWrapper } from '@vue/test
 import { ClaveLabel, notas } from '../../common/AllPositionNotas.js';
 import { STORAGE_PREFIX } from '../../hooks/useBestScore.js';
 import { REVEAL_DURATION } from '../../hooks/useAnswerReveal.js';
-
-// O Tone.js não roda no jsdom.
-vi.mock('tone', () => ({
-  Synth: class {
-    toDestination() {
-      return this;
-    }
-    triggerAttackRelease() {}
-  },
-}));
-
-const { default: SequencyNotesView } = await import('../SequencyNotesView.vue');
+import SequencyNotesView from '../SequencyNotesView.vue';
 
 type Clave = 'sol' | 'fa' | 'do' | 'do-line-3';
 const CLAVES: Clave[] = ['sol', 'fa', 'do', 'do-line-3'];

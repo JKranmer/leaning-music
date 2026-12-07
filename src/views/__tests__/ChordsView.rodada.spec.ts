@@ -7,22 +7,8 @@ import {
 } from '../../common/AllPositionNotas.js';
 import { STORAGE_PREFIX } from '../../hooks/useBestScore.js';
 import { REVEAL_DURATION } from '../../hooks/useAnswerReveal.js';
-
-// O Tone.js não roda no jsdom; o sintetizador é trocado por um dublê que
-// registra as notas tocadas.
-const playNote = vi.fn();
-vi.mock('tone', () => ({
-  Synth: class {
-    toDestination() {
-      return this;
-    }
-    triggerAttackRelease(name: string) {
-      playNote(name);
-    }
-  },
-}));
-
-const { default: ChordsView } = await import('../ChordsView.vue');
+import ChordsView from '../ChordsView.vue';
+import { playedNotes as playNote } from '../../test/stubs/tone.js';
 
 type Clave = 'sol' | 'fa' | 'do' | 'do-line-3';
 const CLAVES: Clave[] = ['sol', 'fa', 'do', 'do-line-3'];
@@ -77,7 +63,6 @@ const iniciar = async (w: VueWrapper) => {
 describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => {
   beforeEach(() => {
     localStorage.clear();
-    playNote.mockClear();
     vi.useFakeTimers({
       toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
     });

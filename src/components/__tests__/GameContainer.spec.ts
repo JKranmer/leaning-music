@@ -1,22 +1,10 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { h } from 'vue';
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
 import { AllLabelPositionNotasFa } from '../../common/AllPositionNotas.js';
 import { useChords } from '../../hooks/useChords.js';
-
-const playNote = vi.fn();
-vi.mock('tone', () => ({
-  Synth: class {
-    toDestination() {
-      return this;
-    }
-    triggerAttackRelease(name: string) {
-      playNote(name);
-    }
-  },
-}));
-
-const { default: GameContainer } = await import('../GameContainer.vue');
+import GameContainer from '../GameContainer.vue';
+import { playedNotes as playNote } from '../../test/stubs/tone.js';
 
 type Slot = {
   toggleStart: () => void;
@@ -44,7 +32,6 @@ const montar = (props: Record<string, unknown>) => {
 afterEach(() => {
   wrapper?.unmount();
   wrapper = null;
-  playNote.mockClear();
 });
 
 describe('GameContainer: clave recebida por prop (D8)', () => {
