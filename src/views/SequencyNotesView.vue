@@ -1,6 +1,8 @@
 <template>
   <GameContainer
     :validation-result="validationResult"
+    :record-key="recordKey"
+    :record-label="recordLabel"
     :use-custom-end-game-logic="true"
     :total-exercises="allChords.length"
     @validate-note="handleValidateNoteFromContainer"
@@ -15,6 +17,7 @@
         gameSettings,
         toggleStart,
         repeatSynth,
+        roundResult,
       }"
     >
       <div
@@ -39,6 +42,7 @@
               @toggle-chord-state="toggleChordState"
             />
 
+            <template v-if="!(gameState.messageEnd.value && roundResult)">
             <ScoreBoard
               :time-formatted="timer.timeFormatted.value"
               :score="score.score.value"
@@ -47,7 +51,9 @@
               :is-start="gameState.isStart.value"
               :current-note-name="getCurrentChordName()"
             />
+            </template>
           </div>
+          <template v-if="!(gameState.messageEnd.value && roundResult)">
           <div
             class="relative flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-12 transition-shadow"
             :class="feedback.staffFeedbackClass.value"
@@ -119,17 +125,19 @@
               ></svg-icon>
             </btn>
           </div>
-          <div
-            v-show="
-              gameState.messageEnd.value ||
-              (currentGameIndex >= allChords.length && allChords.length > 0)
-            "
-          >
-            <h1 class="text-white text-center">Fim do jogo!</h1>
-            <p class="text-gray-300 text-center mt-2">
-              Você completou todos os {{ allChords.length }} acordes!
-            </p>
-          </div>
+          </template>
+          <ResultPanel
+            v-if="gameState.messageEnd.value && roundResult"
+            :time-ms="roundResult.timeMs"
+            :success="roundResult.success"
+            :error="roundResult.error"
+            :mistakes="roundResult.mistakes"
+            :is-new-record="roundResult.isNewRecord"
+            :previous="roundResult.previous"
+            :best="roundResult.best"
+            :context="roundResult.context"
+            @play-again="() => handleToggleStart(toggleStart, gameState)"
+          />
         </div>
       </div>
     </template>
@@ -144,6 +152,7 @@ import ChordsType from '@/components/ChordsType.vue';
 import Staff from '@/components/Staff.vue';
 import GameSettings from '@/components/GameSettings.vue';
 import ScoreBoard from '@/components/ScoreBoard.vue';
+import ResultPanel from '@/components/ResultPanel.vue';
 import Btn from '@/components/Btn.vue';
 import NotesButtonGroup from '@/components/NotesButtonGroup.vue';
 
@@ -177,6 +186,16 @@ const {
 } = useSequencyNotes();
 
 const { revealedIndex, revealedName, reveal } = useAnswerReveal();
+
+// Recorde pessoal separado por dificuldade + estado do acorde + clave.
+const recordKey = computed(
+  () =>
+    `acorde:${currentDifficulty.value.value}:${currentChordState.value.value}:${typeClave.value.value}`,
+);
+const recordLabel = computed(
+  () =>
+    `Clave de ${typeClave.value.text} · ${currentDifficulty.value.text} · ${currentChordState.value.text}`,
+);
 
 // Estado da validação
 const validationResult = ref<

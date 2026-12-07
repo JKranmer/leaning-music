@@ -11,6 +11,7 @@
       :toggle-start="toggleStart"
       :on-note-selected="handleNoteSelection"
       :repeat-synth="repeatSynth"
+      :round-result="roundResult"
     />
     <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
       {{ feedback.announcement.value }}
@@ -19,7 +20,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import { useTimer } from '@/hooks/useTimer.js';
 import { useAudio } from '@/hooks/useAudio.js';
 import { useScore } from '@/hooks/useScore.js';
@@ -29,6 +30,7 @@ import { useGameState } from '@/hooks/useGameState.js';
 import { useNoteName } from '@/hooks/useNoteName.js';
 import { useKeyboardInput } from '@/hooks/useKeyboardInput.js';
 import { useChords } from '@/hooks/useChords.js';
+import { useBestScore, type BestRecord } from '@/hooks/useBestScore.js';
 
 interface GameState {
   isGameActive: boolean;
@@ -46,7 +48,23 @@ const props = defineProps<{
   validationResult?: { isValid: boolean; error?: string; correctName?: string };
   useCustomEndGameLogic?: boolean;
   totalExercises?: number;
+  /** Identifica modo + clave para guardar o recorde pessoal. */
+  recordKey?: string;
+  /** Descrição legível do modo + clave, mostrada no resultado. */
+  recordLabel?: string;
 }>();
+
+interface RoundResult {
+  timeMs: number;
+  success: number;
+  error: number;
+  /** Respostas certas das notas que o usuário errou, na ordem. */
+  mistakes: string[];
+  isNewRecord: boolean;
+  previous: BestRecord | null;
+  best: BestRecord | null;
+  context: string;
+}
 
 const timer = useTimer();
 const audio = useAudio();
@@ -56,6 +74,38 @@ const gameSettings = useGameSettings();
 const gameState = useGameState();
 const noteName = useNoteName();
 const { typeClave } = useChords();
+const bestScore = useBestScore();
+
+const mistakes = ref<string[]>([]);
+const roundResult = ref<RoundResult | null>(null);
+
+// Fecha a rodada: para o cronômetro, calcula o resultado e o recorde.
+const finishRound = (): void => {
+  timer.stopTimer();
+  gameState.isStart.value = false;
+  gameState.messageEnd.value = true;
+
+  const { success, error } = score.score.value;
+  const timeMs = timer.time.value * 1000;
+  const record = props.recordKey
+    ? bestScore.submit(props.recordKey, {
+        success,
+        total: success + error,
+        timeMs,
+      })
+    : null;
+
+  roundResult.value = {
+    timeMs,
+    success,
+    error,
+    mistakes: [...mistakes.value],
+    isNewRecord: record?.isNewRecord ?? false,
+    previous: record?.previous ?? null,
+    best: record?.best ?? null,
+    context: props.recordLabel ?? '',
+  };
+};
 
 const currentNoteName = computed(() => {
   return noteName.getNoteName(
@@ -69,6 +119,8 @@ const startGame = (): void => {
   timer.resetTimer();
   score.resetScore();
   feedback.resetFeedback();
+  mistakes.value = [];
+  roundResult.value = null;
   gameState.isStart.value = true;
   timer.initTimer();
 
@@ -126,6 +178,9 @@ watch(
     // Processar feedback e atualizar score
     feedback.processFeedback(result.isValid, result.correctName);
     score.updateScore(result.isValid);
+    if (!result.isValid && result.correctName) {
+      mistakes.value.push(result.correctName);
+    }
 
     // Proceder para próxima nota
     proceedToNextNote();
@@ -138,9 +193,7 @@ const proceedToNextNote = (): void => {
     const totalAttempts = score.score.value.success + score.score.value.error;
 
     if (totalAttempts >= props.totalExercises) {
-      timer.stopTimer();
-      gameState.isStart.value = false;
-      gameState.messageEnd.value = true;
+      finishRound();
       return;
     }
 
@@ -153,9 +206,7 @@ const proceedToNextNote = (): void => {
   const remainingNotes = gameState.gameState.value.availablePositions.length;
 
   if (remainingNotes === 1) {
-    timer.stopTimer();
-    gameState.isStart.value = false;
-    gameState.messageEnd.value = true;
+    finishRound();
     return;
   }
 

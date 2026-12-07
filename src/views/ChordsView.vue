@@ -1,6 +1,8 @@
 <template>
   <GameContainer
     :validation-result="validationResult"
+    :record-key="recordKey"
+    :record-label="recordLabel"
     @validate-note="handleValidateNote"
   >
     <template
@@ -15,6 +17,7 @@
         toggleStart,
         onNoteSelected,
         repeatSynth,
+        roundResult,
       }"
     >
       <div
@@ -40,6 +43,7 @@
               @toggle-interval-filter="toggleIntervalFilter"
             />
 
+            <template v-if="!(gameState.messageEnd.value && roundResult)">
             <ScoreBoard
               :time-formatted="timer.timeFormatted.value"
               :score="score.score.value"
@@ -63,7 +67,9 @@
               }}</strong>
               acima da nota na pauta?
             </div>
+            </template>
           </div>
+          <template v-if="!(gameState.messageEnd.value && roundResult)">
           <div
             class="relative flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-12 transition-shadow"
             :class="feedback.staffFeedbackClass.value"
@@ -137,9 +143,19 @@
               ></svg-icon>
             </btn>
           </div>
-          <div v-show="gameState.messageEnd.value">
-            <h1>Fim do jogo</h1>
-          </div>
+          </template>
+          <ResultPanel
+            v-if="gameState.messageEnd.value && roundResult"
+            :time-ms="roundResult.timeMs"
+            :success="roundResult.success"
+            :error="roundResult.error"
+            :mistakes="roundResult.mistakes"
+            :is-new-record="roundResult.isNewRecord"
+            :previous="roundResult.previous"
+            :best="roundResult.best"
+            :context="roundResult.context"
+            @play-again="toggleStart"
+          />
         </div>
       </div>
     </template>
@@ -154,6 +170,7 @@ import ChordsType from '@/components/ChordsType.vue';
 import Staff from '@/components/Staff.vue';
 import GameSettings from '@/components/GameSettings.vue';
 import ScoreBoard from '@/components/ScoreBoard.vue';
+import ResultPanel from '@/components/ResultPanel.vue';
 import Btn from '@/components/Btn.vue';
 import NotesButtonGroup from '@/components/NotesButtonGroup.vue';
 import {
@@ -184,6 +201,16 @@ onMounted(() => {
 });
 
 const { revealedIndex, revealedName, reveal } = useAnswerReveal();
+
+// Recorde pessoal separado por modo (e intervalo escolhido) + clave.
+const recordKey = computed(
+  () =>
+    `nota:${isIntervalMode.value ? `intervalo-${intervalFilterLabel.value}` : 'leitura'}:${typeClave.value.value}`,
+);
+const recordLabel = computed(
+  () =>
+    `Clave de ${typeClave.value.text} · ${isIntervalMode.value ? `Intervalo (${intervalFilterLabel.value})` : 'Leitura'}`,
+);
 
 // Estado da validação
 const validationResult = ref<ValidationResult | undefined>(undefined);
