@@ -25,6 +25,11 @@
         :class="feedback.classFeedback.value"
       >
         <div class="box-border my-0 mx-auto max-w-[40.625rem] p-8 w-full">
+          <RouterLink
+            :to="{ name: 'home' }"
+            class="mb-4 inline-block text-sm text-stone-300 no-underline hover:text-white hover:underline"
+            ><span aria-hidden="true">← </span>Início</RouterLink
+          >
           <div>
             <GameSettings
               :type-clave="typeClave"
@@ -57,6 +62,13 @@
                 )
               "
             />
+            <p
+              v-if="!gameState.isStart.value"
+              data-onboarding
+              class="mt-6 text-center text-stone-200"
+            >
+              {{ instruction }}
+            </p>
             <div
               v-if="isIntervalMode && gameState.isStart.value"
               class="text-white text-center mt-3 text-base"
@@ -164,6 +176,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { RouterLink } from 'vue-router';
 import GameContainer from '@/components/GameContainer.vue';
 import MusicalNote from '@/components/MusicalNote.vue';
 import ChordsType from '@/components/ChordsType.vue';
@@ -201,6 +214,13 @@ onMounted(() => {
 });
 
 const { revealedIndex, revealedName, reveal } = useAnswerReveal();
+
+// Instrução curta mostrada antes de iniciar (onboarding).
+const instruction = computed(() =>
+  isIntervalMode.value
+    ? 'Toque na nota que fica o intervalo pedido acima da nota da pauta. O cronômetro começa em Iniciar.'
+    : 'Toque no nome da nota que aparecer na pauta (ou use as teclas C a B). São 19 notas; o cronômetro começa em Iniciar.',
+);
 
 // Recorde pessoal separado por modo (e intervalo escolhido) + clave.
 const recordKey = computed(

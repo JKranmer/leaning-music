@@ -25,6 +25,11 @@
         :class="feedback.classFeedback.value"
       >
         <div class="box-border my-0 mx-auto max-w-[40.625rem] p-8 w-full">
+          <RouterLink
+            :to="{ name: 'home' }"
+            class="mb-4 inline-block text-sm text-stone-300 no-underline hover:text-white hover:underline"
+            ><span aria-hidden="true">← </span>Início</RouterLink
+          >
           <div>
             <GameSettings
               :type-clave="typeClave"
@@ -51,6 +56,13 @@
               :is-start="gameState.isStart.value"
               :current-note-name="getCurrentChordName()"
             />
+            <p
+              v-if="!gameState.isStart.value"
+              data-onboarding
+              class="mt-6 text-center text-stone-200"
+            >
+              {{ instruction }}
+            </p>
             </template>
           </div>
           <template v-if="!(gameState.messageEnd.value && roundResult)">
@@ -146,6 +158,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { RouterLink } from 'vue-router';
 import GameContainer from '@/components/GameContainer.vue';
 import ChordNotes from '@/components/ChordNotes.vue';
 import ChordsType from '@/components/ChordsType.vue';
@@ -186,6 +199,10 @@ const {
 } = useSequencyNotes();
 
 const { revealedIndex, revealedName, reveal } = useAnswerReveal();
+
+// Instrução curta mostrada antes de iniciar (onboarding).
+const instruction =
+  'Um acorde de três notas aparece na pauta: toque na tônica, a nota que dá nome ao acorde (ou use as teclas C a B). O cronômetro começa em Iniciar.';
 
 // Recorde pessoal separado por dificuldade + estado do acorde + clave.
 const recordKey = computed(
