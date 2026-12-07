@@ -196,7 +196,6 @@ interface Note {
   position_fa?: number[];
   position_do?: number[];
   position_do_3?: number[];
-  sol_cifra?: string[];
 }
 
 const {

@@ -103,7 +103,6 @@ export const notas = [
     name: 'Dó',
     cifra: 'C',
     position_sol: [25, 109, -60],
-    sol_cifra: ['C4', 'C3', 'C5'],
     position_fa: [-35, 49, 134],
     position_do: [98, 12, -72],
     position_do_3: [-47, 37, 122],

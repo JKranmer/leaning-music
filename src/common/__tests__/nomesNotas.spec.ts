@@ -29,4 +29,17 @@ describe('nomes das notas e das claves', () => {
     expect(typeClave.value.text).toBe('Dó (3ª linha)');
     setClave('sol');
   });
+
+  it('cada nota tem só nome, cifra e as posições das 4 claves (sem dado morto)', () => {
+    notas.forEach(n =>
+      expect(Object.keys(n).sort()).toEqual([
+        'cifra',
+        'name',
+        'position_do',
+        'position_do_3',
+        'position_fa',
+        'position_sol',
+      ]),
+    );
+  });
 });
