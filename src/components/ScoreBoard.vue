@@ -1,8 +1,14 @@
 <template>
   <div class="font-bold text-center">
-    <h1 class="text-5xl my-8">{{ timeFormatted }}</h1>
+    <p
+      role="timer"
+      aria-label="Tempo"
+      class="text-4xl sm:text-5xl my-4 tabular-nums tracking-tight"
+    >
+      {{ timeFormatted }}
+    </p>
     <ul
-      class="sm:text-2xl sm:gap-12 list-none m-0 p-0 flex flex-wrap justify-center gap-4"
+      class="text-base sm:text-lg sm:gap-8 list-none m-0 p-0 flex flex-wrap justify-center gap-x-4 gap-y-2"
     >
       <li
         class="border-b-2 divide-solid border-stone-500 flex-grow w-full md:w-auto"

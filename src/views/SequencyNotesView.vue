@@ -25,11 +25,14 @@
         :class="feedback.classFeedback.value"
       >
         <div class="box-border my-0 mx-auto max-w-[40.625rem] p-8 w-full">
-          <RouterLink
-            :to="{ name: 'home' }"
-            class="mb-4 inline-block text-sm text-stone-300 no-underline hover:text-white hover:underline"
-            ><span aria-hidden="true">← </span>Início</RouterLink
-          >
+          <header class="mb-4 flex items-center justify-between gap-4">
+            <RouterLink
+              :to="{ name: 'home' }"
+              class="text-sm text-stone-300 no-underline hover:text-white hover:underline"
+              ><span aria-hidden="true">← </span>Início</RouterLink
+            >
+            <h1 class="text-base font-bold text-stone-200">Encontre o acorde</h1>
+          </header>
           <div>
             <GameSettings
               :type-clave="typeClave"
@@ -67,7 +70,7 @@
           </div>
           <template v-if="!(gameState.messageEnd.value && roundResult)">
           <div
-            class="relative flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-12 transition-shadow"
+            class="relative flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-6 transition-shadow"
             :class="feedback.staffFeedbackClass.value"
           >
             <span
@@ -81,7 +84,9 @@
               "
               >{{ feedback.lastResult.value === 'success' ? '✓' : '✗' }}</span
             >
-            <div class="flex justify-center flex-col h-[12.5rem]">
+            <div
+              class="flex justify-center flex-col h-[12.5rem] scale-110 sm:scale-125 sm:my-4"
+            >
               <Staff :class="classOutPautaChord">
                 <ChordNotes
                   v-show="gameState.isStart.value"
