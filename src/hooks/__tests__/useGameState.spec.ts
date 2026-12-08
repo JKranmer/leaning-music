@@ -87,4 +87,26 @@ describe('useGameState', () => {
     game.positionNota.value = 0;
     expect(game.classOutPauta.value).toBe(classe);
   });
+
+  it('initGame com posições: a rodada tem só elas, sem repetir, e termina', () => {
+    const game = useGameState();
+    const revisao = [12, 109, -60];
+    game.isStart.value = true;
+    game.initGame(revisao);
+    expect(game.positionNotas.value).toHaveLength(3);
+    const sorteadas: number[] = [];
+    while (!game.messageEnd.value && sorteadas.length < 10) {
+      sorteadas.push(game.gameState.value.currentPosition);
+      game.proceedToNextNote();
+    }
+    expect([...sorteadas].sort((a, b) => a - b)).toEqual([-60, 12, 109]);
+    // a lista recebida não é consumida pela rodada
+    expect(revisao).toEqual([12, 109, -60]);
+  });
+
+  it('initGame com lista vazia volta às 19 posições', () => {
+    const game = useGameState();
+    game.initGame([]);
+    expect(game.positionNotas.value).toEqual(allPositionNotas);
+  });
 });

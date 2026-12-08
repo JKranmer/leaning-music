@@ -177,6 +177,12 @@ describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)
     }
     expect(w.get('[data-stat="erros"]').text()).toBe('1');
     expect(w.get('[data-mistakes]').text()).toContain(notas[tonica].name);
+    // U2: nos acordes a lista continua só com o nome (e a contagem) e não há
+    // "Treinar estas notas"
+    expect(w.get('[data-mistakes]').text().replace(/\s+/g, ' ')).toBe(
+      `${notas[tonica].name} (1 erro)`,
+    );
+    expect(w.find('[data-review]').exists()).toBe(false);
   });
 
   // D2 (corrigido): antes de iniciar, as notas do acorde estão ocultas

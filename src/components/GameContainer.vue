@@ -13,6 +13,10 @@
       :repeat-synth="repeatSynth"
       :round-result="roundResult"
       :is-holding="isHolding"
+      :start-review="startReview"
+      :can-review="canReview"
+      :is-review-round="isReviewRound"
+      :round-total="roundTotal"
     />
     <p class="sr-only" role="status" aria-live="polite" aria-atomic="true">
       {{ feedback.announcement.value }}
@@ -35,6 +39,11 @@ import { useGameState } from '@/hooks/useGameState.js';
 import { useNoteName } from '@/hooks/useNoteName.js';
 import { useKeyboardInput } from '@/hooks/useKeyboardInput.js';
 import { useBestScore, type BestRecord } from '@/hooks/useBestScore.js';
+import { allPositionNotas } from '@/common/AllPositionNotas.js';
+import {
+  buildReviewPositions,
+  type RoundMistake,
+} from '@/common/staffPositions.js';
 
 interface GameState {
   isGameActive: boolean;
@@ -73,21 +82,32 @@ const props = defineProps<{
    * troca de chave enquanto está montada.
    */
   soundPreferenceKey?: string;
+  /**
+   * Permite, no fim da rodada, treinar só as posições erradas ("Treinar
+   * estas notas"). Vale só para notas isoladas (sem lógica customizada).
+   */
+  reviewEnabled?: boolean;
 }>();
 
 interface RoundResult {
   timeMs: number;
   success: number;
   error: number;
-  /** Respostas certas das notas que o usuário errou, na ordem. */
-  mistakes: string[];
+  /** Notas que o usuário errou (resposta certa e posição), na ordem. */
+  mistakes: RoundMistake[];
   isNewRecord: boolean;
   previous: BestRecord | null;
   best: BestRecord | null;
   context: string;
   /** Motivo de o recorde não ter sido registrado (ex.: resposta visível). */
   recordNotice: string;
+  /** Posições para a rodada de revisão (vazio se a revisão não vale). */
+  reviewPositions: number[];
+  /** Clave em que a rodada foi jogada. */
+  clave: string;
 }
+
+const REVIEW_NOTICE = 'Rodada de revisão: não conta para o recorde.';
 
 const timer = useTimer();
 const audio = useAudio(
@@ -102,7 +122,11 @@ const gameState = useGameState();
 const noteName = useNoteName();
 const bestScore = useBestScore();
 
-const mistakes = ref<string[]>([]);
+const mistakes = ref<RoundMistake[]>([]);
+/** A rodada atual é de revisão (só as posições erradas, sem recorde). */
+const isReviewRound = ref(false);
+/** Quantidade de notas da rodada atual (19, ou as da revisão). */
+const roundTotal = ref(allPositionNotas.length);
 const isHolding = ref(false);
 let holdTimeout: ReturnType<typeof setTimeout> | null = null;
 
@@ -127,7 +151,8 @@ const finishRound = (): void => {
 
   const { success, error } = score.score.value;
   const timeMs = timer.time.value * 1000;
-  const canRecord = Boolean(props.recordKey) && !answerVisibleInRound;
+  const canRecord =
+    Boolean(props.recordKey) && !answerVisibleInRound && !isReviewRound.value;
   const record =
     canRecord && props.recordKey
       ? bestScore.submit(props.recordKey, {
@@ -147,11 +172,23 @@ const finishRound = (): void => {
     isNewRecord: record?.isNewRecord ?? false,
     previous: record?.previous ?? null,
     best: record?.best ?? currentBest,
-    context: props.recordLabel ?? '',
-    recordNotice:
-      props.recordKey && answerVisibleInRound
+    context: isReviewRound.value
+      ? [props.recordLabel, 'Revisão'].filter(Boolean).join(' · ')
+      : (props.recordLabel ?? ''),
+    recordNotice: isReviewRound.value
+      ? REVIEW_NOTICE
+      : props.recordKey && answerVisibleInRound
         ? 'Recorde não registrado: resposta visível.'
         : '',
+    reviewPositions:
+      props.reviewEnabled && !props.useCustomEndGameLogic
+        ? buildReviewPositions(
+            mistakes.value.flatMap(m =>
+              m.position === undefined ? [] : [m.position],
+            ),
+          )
+        : [],
+    clave: props.clave,
   };
 };
 
@@ -166,12 +203,24 @@ const currentNoteName = computed(() => {
   );
 });
 
-const startGame = (): void => {
+/**
+ * Começa uma rodada. Sem posições, é a rodada normal (19 notas, conta para
+ * o recorde); com posições, é a rodada de revisão.
+ */
+const startGame = (reviewPositions: readonly number[] = []): void => {
   clearHold();
-  gameState.initGame();
+  isReviewRound.value = reviewPositions.length > 0;
+  roundTotal.value = isReviewRound.value
+    ? reviewPositions.length
+    : allPositionNotas.length;
+  gameState.initGame(isReviewRound.value ? reviewPositions : undefined);
   timer.resetTimer();
   score.resetScore();
   feedback.resetFeedback();
+  if (isReviewRound.value) {
+    const n = reviewPositions.length;
+    feedback.announcement.value = `Revisão com ${n} ${n === 1 ? 'nota' : 'notas'}. Não conta para o recorde.`;
+  }
   mistakes.value = [];
   roundResult.value = null;
   answerVisibleInRound = gameSettings.hasAnswer.value;
@@ -181,6 +230,23 @@ const startGame = (): void => {
   if (audio.hasVolume.value && currentNoteName.value) {
     audio.playNote(currentNoteName.value);
   }
+};
+
+// O botão "Treinar estas notas" só vale para a rodada que acabou de
+// terminar, na mesma clave (as posições teriam outros nomes em outra clave)
+// e com a revisão ainda permitida pela tela (ex.: modo leitura).
+const canReview = computed(
+  () =>
+    Boolean(props.reviewEnabled) &&
+    !gameState.isStart.value &&
+    roundResult.value !== null &&
+    roundResult.value.reviewPositions.length > 0 &&
+    roundResult.value.clave === props.clave,
+);
+
+const startReview = (): void => {
+  if (!canReview.value || !roundResult.value) return;
+  startGame(roundResult.value.reviewPositions);
 };
 
 const stopGame = (): void => {
@@ -232,7 +298,15 @@ watch(
     feedback.processFeedback(result.isValid, result.correctName);
     score.updateScore(result.isValid);
     if (!result.isValid && result.correctName) {
-      mistakes.value.push(result.correctName);
+      // A posição só acompanha o nome quando a resposta é a própria nota
+      // da pauta (revisão permitida, ex.: modo leitura). No intervalo a
+      // resposta é outra nota, e nos acordes a posição sorteada aqui não é
+      // a da pauta: nesses casos guarda só o nome (D15).
+      const position =
+        props.reviewEnabled && !props.useCustomEndGameLogic
+          ? gameState.gameState.value.currentPosition
+          : undefined;
+      mistakes.value.push({ name: result.correctName, position });
     }
 
     const holdMs = props.errorHoldMs ?? 0;
