@@ -303,12 +303,9 @@ const handleValidateNote = (
     result.correctName = notas[correctIdx]?.name;
   }
 
+  // Cada resposta gera um objeto novo, e o watch do GameContainer reage à
+  // troca de referência: não é preciso limpar o resultado depois.
   validationResult.value = result;
-
-  // Limpar o resultado após o GameContainer processar
-  setTimeout(() => {
-    validationResult.value = undefined;
-  }, 100);
 };
 
 // Índice (em `notas`) da resposta certa para a nota atual: a própria nota

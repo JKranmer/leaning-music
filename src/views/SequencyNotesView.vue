@@ -582,6 +582,8 @@ const handleValidateNote = (noteIndex: number): void => {
   // Verificar se a nota selecionada é a tônica
   const isValid = selectedNote.name === tonicNote.name;
 
+  // Objeto novo a cada resposta: o watch do GameContainer reage à troca de
+  // referência, então não é preciso limpar o resultado depois.
   validationResult.value = {
     isValid,
     correctName: isValid ? undefined : tonicNote.name,
@@ -591,10 +593,6 @@ const handleValidateNote = (noteIndex: number): void => {
     reveal(notas.findIndex(n => n.name === tonicNote.name));
   }
 
-  // Limpar resultado da validação
-  setTimeout(() => {
-    validationResult.value = undefined;
-  }, 500);
 };
 
 // Função para gerenciar toggle personalizado

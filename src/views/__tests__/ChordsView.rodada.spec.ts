@@ -424,6 +424,21 @@ describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => 
     });
   });
 
+  it('C3: respostas seguidas contam sem esperar timer e não deixam timer pendente', async () => {
+    const w = montar();
+    await iniciar(w);
+    const timersAntes = vi.getTimerCount();
+    for (let i = 0; i < 3; i++) {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keyup', { key: notas[indiceDaNota('sol', posicaoAtual(w))].cifra, bubbles: true }),
+      );
+      await flushPromises();
+    }
+    expect(w.text()).toContain('Acertos: 3');
+    // só o timer do flash do useFeedback, que é reaproveitado a cada resposta
+    expect(vi.getTimerCount()).toBe(timersAntes + 1);
+  });
+
   it('D5: acerto avança na hora e não deixa revelação', async () => {
     const w = montar();
     await iniciar(w);

@@ -291,6 +291,21 @@ describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)
     });
   });
 
+  it('C3: respostas seguidas contam sem esperar timer e não deixam timer pendente', async () => {
+    const w = montar();
+    await iniciar(w);
+    const timersAntes = vi.getTimerCount();
+    for (let i = 0; i < 3; i++) {
+      document.body.dispatchEvent(
+        new KeyboardEvent('keyup', { key: notas[tonicaDe('sol', posicoesDoAcorde(w))].cifra, bubbles: true }),
+      );
+      await flushPromises();
+    }
+    expect(w.text()).toContain('Acertos: 3');
+    // só o timer do flash do useFeedback, que é reaproveitado a cada resposta
+    expect(vi.getTimerCount()).toBe(timersAntes + 1);
+  });
+
   it('D10: a rodada não escreve no console (nada revela a resposta)', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
