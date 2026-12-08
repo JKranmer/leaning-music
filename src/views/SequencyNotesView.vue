@@ -490,92 +490,6 @@ const generateMediumOnlyChords = () => {
   return mediumOnlyChords;
 };
 
-// Função para gerar exercícios adicionais do nível difícil (complementam básicos + médios)
-// Mesmos 7 acordes básicos, mas em terceira oitava/posição
-const generateHardOnlyChords = () => {
-  const hardOnlyChords: {
-    chord: Note[];
-    positions: number[];
-    tonicNote: Note;
-  }[] = [];
-  const claveKey = ClaveLabel[
-    typeClave.value.value as keyof typeof ClaveLabel
-  ] as keyof Note;
-
-  const mode = currentChordState.value.value;
-
-  // Os mesmos 7 acordes básicos
-  const basicChordPatterns = [
-    [0, 2, 4], // Dó-Mi-Sol
-    [1, 3, 5], // Ré-Fá-Lá
-    [2, 4, 6], // Mi-Sol-Si
-    [3, 5, 0], // Fá-Lá-Dó
-    [4, 6, 1], // Sol-Si-Ré
-    [5, 0, 2], // Lá-Dó-Mi
-    [6, 1, 3], // Si-Ré-Fá
-  ];
-
-  basicChordPatterns.forEach(pattern => {
-    const [tonicaIndex, tercaIndex, quintaIndex] = pattern;
-    const chord = [notas[tonicaIndex], notas[tercaIndex], notas[quintaIndex]];
-
-    const tonicaPositions = (notas[tonicaIndex][claveKey] as number[]) || [];
-    const tercaPositions = (notas[tercaIndex][claveKey] as number[]) || [];
-    const quintaPositions = (notas[quintaIndex][claveKey] as number[]) || [];
-
-    // Pegar a terceira posição (índice 2) de cada nota
-    const tonicaPos = tonicaPositions[2];
-    const tercaPos = tercaPositions[2];
-    const quintaPos = quintaPositions[2];
-
-    if (
-      tonicaPos !== undefined &&
-      tercaPos !== undefined &&
-      quintaPos !== undefined
-    ) {
-      if (
-        tonicaPos !== tercaPos &&
-        tonicaPos !== quintaPos &&
-        tercaPos !== quintaPos
-      ) {
-        const state = getChordState(tonicaPos, tercaPos, quintaPos);
-
-        // Filtrar por estado
-        if (mode === 'fundamental' && state === 'fundamental') {
-          hardOnlyChords.push({
-            chord,
-            positions: [tonicaPos, tercaPos, quintaPos],
-            tonicNote: notas[tonicaIndex],
-          });
-        } else if (mode === 'inversion' && state === 'inversion') {
-          hardOnlyChords.push({
-            chord,
-            positions: [tonicaPos, tercaPos, quintaPos],
-            tonicNote: notas[tonicaIndex],
-          });
-        } else if (mode === 'all') {
-          hardOnlyChords.push({
-            chord,
-            positions: [tonicaPos, tercaPos, quintaPos],
-            tonicNote: notas[tonicaIndex],
-          });
-        }
-      }
-    }
-  });
-
-  // Embaralhar
-  for (let i = hardOnlyChords.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [hardOnlyChords[i], hardOnlyChords[j]] = [
-      hardOnlyChords[j],
-      hardOnlyChords[i],
-    ];
-  }
-
-  return hardOnlyChords;
-};
-
 // Função para gerar nível médio - variações dos acordes básicos
 const generateMediumChords = () => {
   const basicChords = generateBasicChords();
@@ -596,40 +510,11 @@ const generateMediumChords = () => {
   return allMediumChords;
 };
 
-// Função para gerar todos os acordes possíveis sem repetir posições (nível difícil)
-const generateAllChords = () => {
-  if (currentDifficulty.value.value === 'easy') {
-    return generateBasicChords();
-  }
-
-  if (currentDifficulty.value.value === 'medium') {
-    return generateMediumChords();
-  }
-
-  const basicChords = generateBasicChords();
-  const mediumOnlyChords = generateMediumOnlyChords();
-  const hardOnlyChords = generateHardOnlyChords();
-
-  // Combinar: básicos + médios + difíceis (acumulativo)
-  const allChords = [...basicChords, ...mediumOnlyChords, ...hardOnlyChords];
-
-  // Embaralhar o array final
-  for (let i = allChords.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [allChords[i], allChords[j]] = [allChords[j], allChords[i]];
-  }
-
-  return allChords;
-};
-
-// const levelTwo = (basicChords: {
-//   chord: Note[];
-//   positions: number[];
-//   tonicNote: Note;
-// }) => {
-
-//   return basicChords;
-// };
+// Exercícios da rodada conforme a dificuldade (Médio inclui os do Fácil).
+const generateAllChords = () =>
+  currentDifficulty.value.value === 'medium'
+    ? generateMediumChords()
+    : generateBasicChords();
 
 // Inicializar o jogo com todos os acordes
 const initializeGame = () => {

@@ -1,5 +1,4 @@
 import { ref } from 'vue';
-import { ClaveLabel, notas } from '@/common/AllPositionNotas.js';
 import { CLAVE_OPTIONS, findClave } from '@/common/claves.js';
 
 export const useSequencyNotes = () => {
@@ -20,7 +19,6 @@ export const useSequencyNotes = () => {
   const difficultyLevels = [
     { value: 'easy', text: 'Fácil', description: '7 acordes principais' },
     { value: 'medium', text: 'Médio', description: 'Acordes com inversões' },
-    // { value: 'hard', text: 'Difícil', description: 'Todos os acordes' },
   ];
   const currentDifficulty = ref(difficultyLevels[0]);
   const toggleDifficulty = () => {
@@ -50,63 +48,12 @@ export const useSequencyNotes = () => {
     currentChordState.value = chordStates[nextIndex];
   };
 
-  // Acordes comuns de 3 notas (tríades)
-  const chordTypes = [
-    {
-      name: 'Maior',
-      intervals: [0, 2, 4], // Tônica, terça maior, quinta justa
-    },
-    {
-      name: 'Menor',
-      intervals: [0, 2, 4], // Tônica, terça menor, quinta justa (será ajustado)
-    },
-    {
-      name: 'Diminuto',
-      intervals: [0, 2, 4], // Tônica, terça menor, quinta diminuta
-    },
-    {
-      name: 'Aumentado',
-      intervals: [0, 2, 4], // Tônica, terça maior, quinta aumentada
-    },
-  ];
-
-  // Verificar se a nota selecionada é a primeira nota do acorde (posição mais alta)
-  const validateTonicNote = (
-    selectedNoteIndex: number,
-    currentChord: number[],
-  ): boolean => {
-    // Verificar se há acorde atual
-    if (currentChord.length === 0) return false;
-
-    // A primeira posição no currentChord corresponde à nota tônica (mais alta)
-    // selectedNoteIndex é o índice da nota selecionada no array 'notas' (0-6)
-    // Precisamos encontrar qual nota corresponde à primeira posição do acorde
-
-    // Obter a primeira posição (tônica) do acorde
-    const tonicPosition = currentChord[0];
-
-    // Verificar qual nota do array 'notas' tem essa posição
-    const selectedNote = notas[selectedNoteIndex];
-    if (!selectedNote) return false;
-
-    // Verificar se alguma das posições da nota selecionada corresponde à posição tônica
-    const claveKey =
-      ClaveLabel[typeClave.value.value as keyof typeof ClaveLabel];
-    const positions =
-      (selectedNote[claveKey as keyof typeof selectedNote] as
-        | number[]
-        | undefined) || [];
-    return positions.includes(tonicPosition);
-  };
-
   return {
     setClave,
     claveOptions: CLAVE_OPTIONS,
     typeClave,
     toggleCifra,
     isCifra,
-    validateTonicNote,
-    chordTypes,
     currentDifficulty,
     toggleDifficulty,
     difficultyLevels,
