@@ -1,7 +1,12 @@
 <template>
   <GameContainer
+    :clave="typeClave.value"
     :validation-result="validationResult"
+    :record-key="recordKey"
+    :record-label="recordLabel"
+    :error-hold-ms="REVEAL_DURATION"
     @validate-note="handleValidateNote"
+    @advance="onAdvance"
   >
     <template
       #default="{
@@ -15,23 +20,34 @@
         toggleStart,
         onNoteSelected,
         repeatSynth,
+        roundResult,
+        isHolding,
       }"
     >
       <div
-        class="transition sm:flex sm:justify-center sm:items-center bg-primary-950 h-full min-h-screen"
+        class="transition sm:flex sm:justify-center sm:items-center bg-primary-950 text-stone-100 h-full min-h-screen"
         :class="feedback.classFeedback.value"
       >
         <div class="box-border my-0 mx-auto max-w-[40.625rem] p-8 w-full">
+          <header class="mb-4 flex items-center justify-between gap-4">
+            <RouterLink
+              :to="{ name: 'home' }"
+              class="text-sm text-stone-300 no-underline hover:text-white hover:underline"
+              ><span aria-hidden="true">← </span>Início</RouterLink
+            >
+            <h1 class="text-base font-bold text-stone-200">Encontre a nota</h1>
+          </header>
           <div>
             <GameSettings
               :type-clave="typeClave"
+              :clave-options="claveOptions"
               :is-cifra="isCifra"
               :has-volume="audio.hasVolume.value"
               :has-answer="gameSettings.hasAnswer.value"
               :is-start="gameState.isStart.value"
               :is-interval-mode="isIntervalMode"
               :interval-filter="intervalFilterLabel"
-              @toggle-clave="toggleClave"
+              @set-clave="setClave"
               @toggle-cifra="toggleCifra"
               @toggle-volume="audio.toggleVolume"
               @toggle-answer="gameSettings.toggleAnswer"
@@ -39,6 +55,7 @@
               @toggle-interval-filter="toggleIntervalFilter"
             />
 
+            <template v-if="!(gameState.messageEnd.value && roundResult)">
             <ScoreBoard
               :time-formatted="timer.timeFormatted.value"
               :score="score.score.value"
@@ -46,27 +63,52 @@
               :has-answer="gameSettings.hasAnswer.value"
               :is-start="gameState.isStart.value"
               :current-note-name="
-                noteName.getNoteName(
-                  gameState.gameState.value.currentPosition,
-                  typeClave.value,
-                )
+                answerLabel(gameState.gameState.value.currentPosition)
               "
             />
+            <p
+              v-if="!gameState.isStart.value"
+              data-onboarding
+              class="mt-6 text-center text-stone-200"
+            >
+              {{ instruction }}
+            </p>
             <div
               v-if="isIntervalMode && gameState.isStart.value"
               class="text-white text-center mt-3 text-base"
             >
               Qual nota está uma
-              <strong class="text-primary-300">{{
+              <strong class="text-teal-300">{{
                 currentInterval.name
               }}</strong>
               acima da nota na pauta?
             </div>
+            </template>
           </div>
+          <template v-if="!(gameState.messageEnd.value && roundResult)">
           <div
-            class="flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-12"
+            class="relative flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-6 transition-shadow"
+            :class="feedback.staffFeedbackClass.value"
           >
-            <div class="flex justify-center flex-col h-[9.375rem]">
+            <span
+              v-if="feedback.lastResult.value"
+              aria-hidden="true"
+              class="absolute top-2 right-4 text-4xl font-bold leading-none"
+              :class="
+                feedback.lastResult.value === 'success'
+                  ? 'text-teal-300'
+                  : 'text-rose-300'
+              "
+              >{{ feedback.lastResult.value === 'success' ? '✓' : '✗' }}</span
+            >
+            <!-- canto superior esquerdo: não cobre notas graves nem agudas -->
+            <p
+              v-if="revealedName"
+              class="absolute top-3 left-4 text-lg font-bold text-rose-200"
+            >
+              Era {{ revealedName }}
+            </p>
+            <StaffFrame>
               <Staff :class="gameState.classOutPauta.value">
                 <MusicalNote
                   v-show="gameState.isStart.value"
@@ -79,11 +121,13 @@
                   :type="typeClave.value"
                 />
               </Staff>
-            </div>
+            </StaffFrame>
             <!-- btn group -->
             <NotesButtonGroup
               :is-start="gameState.isStart.value"
               :is-cifra="isCifra"
+              :revealed-index="revealedIndex"
+              :is-holding="isHolding"
               @note-selected="onNoteSelected"
             />
           </div>
@@ -108,13 +152,30 @@
                 gameState.isStart.value
               "
               class="pt-0 pb-0"
+              aria-label="Tocar a nota de novo"
+              title="Tocar a nota de novo"
             >
-              <svg-icon type="mdi" :path="mdilPlay"></svg-icon>
+              <svg-icon
+                type="mdi"
+                aria-hidden="true"
+                :path="mdilPlay"
+              ></svg-icon>
             </btn>
           </div>
-          <div v-show="gameState.messageEnd.value">
-            <h1>Fim do jogo</h1>
-          </div>
+          </template>
+          <ResultPanel
+            v-if="gameState.messageEnd.value && roundResult"
+            :time-ms="roundResult.timeMs"
+            :success="roundResult.success"
+            :error="roundResult.error"
+            :mistakes="roundResult.mistakes"
+            :is-new-record="roundResult.isNewRecord"
+            :previous="roundResult.previous"
+            :best="roundResult.best"
+            :context="roundResult.context"
+            :record-notice="roundResult.recordNotice"
+            @play-again="toggleStart"
+          />
         </div>
       </div>
     </template>
@@ -122,13 +183,16 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import GameContainer from '@/components/GameContainer.vue';
 import MusicalNote from '@/components/MusicalNote.vue';
 import ChordsType from '@/components/ChordsType.vue';
 import Staff from '@/components/Staff.vue';
+import StaffFrame from '@/components/StaffFrame.vue';
 import GameSettings from '@/components/GameSettings.vue';
 import ScoreBoard from '@/components/ScoreBoard.vue';
+import ResultPanel from '@/components/ResultPanel.vue';
 import Btn from '@/components/Btn.vue';
 import NotesButtonGroup from '@/components/NotesButtonGroup.vue';
 import {
@@ -139,9 +203,11 @@ import {
 import SvgIcon from '@jamescoyle/vue-icon';
 import { mdilPlay } from '@mdi/light-js';
 import { useChords } from '@/hooks/useChords.js';
+import { useAnswerReveal, REVEAL_DURATION } from '@/hooks/useAnswerReveal.js';
 
 const {
-  toggleClave,
+  setClave,
+  claveOptions,
   typeClave,
   toggleCifra,
   isCifra,
@@ -149,22 +215,48 @@ const {
   regenerateInterval,
   intervalFilterLabel,
   toggleIntervalFilter,
-  resetState,
 } = useChords();
 
-onMounted(() => {
-  resetState();
-});
+const {
+  revealedIndex,
+  revealedName,
+  reveal,
+  clear: clearReveal,
+} = useAnswerReveal();
+
+// Depois de um erro, o GameContainer segura a nota errada na pauta enquanto
+// a resposta certa é revelada; ao avançar, a revelação some e (no modo
+// intervalo) um novo intervalo é sorteado para a próxima nota.
+const onAdvance = (): void => {
+  clearReveal();
+  if (isIntervalMode.value) regenerateInterval();
+};
+
+// Instrução curta mostrada antes de iniciar (onboarding).
+const instruction = computed(() =>
+  isIntervalMode.value
+    ? 'Toque na nota que fica o intervalo pedido acima da nota da pauta. O cronômetro começa em Iniciar.'
+    : 'Toque no nome da nota que aparecer na pauta (ou use as teclas C a B). São 19 notas; o cronômetro começa em Iniciar.',
+);
+
+// Recorde pessoal separado por modo (e intervalo escolhido) + clave.
+const recordKey = computed(
+  () =>
+    `nota:${isIntervalMode.value ? `intervalo-${intervalFilterLabel.value}` : 'leitura'}:${typeClave.value.value}`,
+);
+const recordLabel = computed(
+  () =>
+    `Clave de ${typeClave.value.text} · ${isIntervalMode.value ? `Intervalo (${intervalFilterLabel.value})` : 'Leitura'}`,
+);
 
 // Estado da validação
-const validationResult = ref<{ isValid: boolean; error?: string } | undefined>(
-  undefined,
-);
+const validationResult = ref<ValidationResult | undefined>(undefined);
 
 // Tipos para melhor type safety
 interface ValidationResult {
   isValid: boolean;
   error?: string;
+  correctName?: string;
 }
 
 interface GameState {
@@ -198,47 +290,44 @@ const handleValidateNote = (
   const result = validateNoteSelection(noteIndex, gameState, claveType);
 
   if (!result.isValid && !result.error) {
-    const selectedName = notas[noteIndex]?.name ?? '?';
-    const claveKey = ClaveLabel[
-      claveType as keyof typeof ClaveLabel
-    ] as keyof (typeof notas)[0];
-    if (type_interval.value === VALIDATION_MODES.CLAVE) {
-      const correct = notas.find(n =>
-        (n[claveKey] as number[] | undefined)?.includes(
-          gameState.currentPosition,
-        ),
-      );
-      console.error(
-        `Errou! Nota na pauta: "${correct?.name ?? '?'}" (pos: ${gameState.currentPosition}px) | Selecionado: "${selectedName}" | Correto: "${correct?.name ?? '?'}"`,
-      );
-    } else {
-      const claveKey2 = ClaveLabel[
-        claveType as keyof typeof ClaveLabel
-      ] as keyof (typeof notas)[0];
-      const currentNote = notas.find(n =>
-        (n[claveKey2] as number[] | undefined)?.includes(
-          gameState.currentPosition,
-        ),
-      );
-      const currentNoteIdx = currentNote ? notas.indexOf(currentNote) : -1;
-      const targetNoteIdx =
-        currentNoteIdx >= 0
-          ? (currentNoteIdx + currentInterval.value.steps) % notas.length
-          : -1;
-      const correctName = targetNoteIdx >= 0 ? notas[targetNoteIdx].name : '?';
-      console.error(
-        `Errou! Nota na pauta: "${currentNote?.name ?? '?'}" (pos: ${gameState.currentPosition}px) | Selecionado: "${selectedName}" | Correto (${currentInterval.value.name} acima): "${correctName}"`,
-      );
-    }
+    const correctIdx = findCorrectNoteIndex(
+      gameState.currentPosition,
+      claveType,
+    );
+    reveal(correctIdx);
+    result.correctName = notas[correctIdx]?.name;
   }
 
+  // Cada resposta gera um objeto novo, e o watch do GameContainer reage à
+  // troca de referência: não é preciso limpar o resultado depois.
   validationResult.value = result;
+};
 
-  // Limpar o resultado após processar e regenerar intervalo para a próxima nota
-  setTimeout(() => {
-    validationResult.value = undefined;
-    if (isIntervalMode.value) regenerateInterval();
-  }, 100);
+// Índice (em `notas`) da resposta certa para a nota atual: a própria nota
+// no modo leitura, ou a nota N graus acima no modo intervalo.
+const findCorrectNoteIndex = (
+  currentPosition: number,
+  claveType: string,
+): number => {
+  const claveKey = ClaveLabel[
+    claveType as keyof typeof ClaveLabel
+  ] as keyof (typeof notas)[0];
+  const currentIdx = notas.findIndex(n =>
+    (n[claveKey] as number[] | undefined)?.includes(currentPosition),
+  );
+  if (currentIdx < 0) return -1;
+  return type_interval.value === VALIDATION_MODES.CLAVE
+    ? currentIdx
+    : (currentIdx + currentInterval.value.steps) % notas.length;
+};
+
+// Resposta exibida com "mostrar resposta": nome da nota (ou a cifra, se a
+// cifra estiver ligada), já considerando o modo intervalo.
+const answerLabel = (currentPosition: number | undefined): string => {
+  if (currentPosition === undefined) return '';
+  const note = notas[findCorrectNoteIndex(currentPosition, typeClave.value.value)];
+  if (!note) return '';
+  return isCifra.value ? note.cifra : note.name;
 };
 
 // Validação principal com melhor estrutura

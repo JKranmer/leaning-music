@@ -3,22 +3,23 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@9.15.9",
   "scripts": {
     "dev": "vite",
     "build": "run-p type-check \"build-only {@}\" --",
-    "build-2": "vite build && cp dist/index.html dist/404.html",
     "preview": "vite preview",
-    "deploy": "gh-pages -d dist",
+    "test": "vitest run",
     "test:unit": "vitest",
+    "test:coverage": "vitest run --coverage",
     "build-only": "vite build",
     "type-check": "vue-tsc --build --force",
     "lint": "eslint . --fix",
+    "lint:check": "eslint .",
     "format": "prettier --write src/"
   },
   "dependencies": {
     "@jamescoyle/vue-icon": "^0.1.2",
     "@mdi/light-js": "^0.2.63",
-    "pinia": "^2.2.4",
     "tone": "^15.1.22",
     "vue": "^3.5.12",
     "vue-router": "^4.4.5"
@@ -28,6 +29,7 @@
     "@types/jsdom": "^21.1.7",
     "@types/node": "^22.13.14",
     "@vitejs/plugin-vue": "^5.1.4",
+    "@vitest/coverage-v8": "2.1.3",
     "@vitest/eslint-plugin": "1.1.7",
     "@vue/eslint-config-prettier": "^10.0.0",
     "@vue/eslint-config-typescript": "^14.0.1",
@@ -36,7 +38,6 @@
     "autoprefixer": "^10.4.20",
     "eslint": "^9.12.0",
     "eslint-plugin-vue": "^9.29.0",
-    "gh-pages": "^6.3.0",
     "jsdom": "^25.0.1",
     "npm-run-all2": "^6.2.3",
     "postcss": "^8.4.47",
@@ -46,7 +47,7 @@
     "typescript": "~5.5.4",
     "vite": "^5.4.8",
     "vite-plugin-pwa": "^1.0.0",
-    "vitest": "^2.1.2",
+    "vitest": "2.1.3",
     "vue-tsc": "^2.1.6"
   }
 }

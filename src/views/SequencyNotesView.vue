@@ -1,8 +1,13 @@
 <template>
   <GameContainer
+    :clave="typeClave.value"
     :validation-result="validationResult"
+    :record-key="recordKey"
+    :record-label="recordLabel"
     :use-custom-end-game-logic="true"
     :total-exercises="allChords.length"
+    :error-hold-ms="REVEAL_DURATION"
+    @advance="onAdvance"
     @validate-note="handleValidateNoteFromContainer"
   >
     <template
@@ -14,44 +19,85 @@
         feedback,
         gameSettings,
         toggleStart,
+        onNoteSelected,
         repeatSynth,
+        roundResult,
+        isHolding,
       }"
     >
       <div
-        class="transition sm:flex sm:justify-center sm:items-center bg-primary-950 h-full min-h-screen"
+        class="transition sm:flex sm:justify-center sm:items-center bg-primary-950 text-stone-100 h-full min-h-screen"
         :class="feedback.classFeedback.value"
       >
         <div class="box-border my-0 mx-auto max-w-[40.625rem] p-8 w-full">
+          <header class="mb-4 flex items-center justify-between gap-4">
+            <RouterLink
+              :to="{ name: 'home' }"
+              class="text-sm text-stone-300 no-underline hover:text-white hover:underline"
+              ><span aria-hidden="true">← </span>Início</RouterLink
+            >
+            <h1 class="text-base font-bold text-stone-200">Encontre o acorde</h1>
+          </header>
           <div>
             <GameSettings
               :type-clave="typeClave"
+              :clave-options="claveOptions"
               :is-cifra="isCifra"
               :has-volume="audio.hasVolume.value"
               :has-answer="gameSettings.hasAnswer.value"
               :is-start="gameState.isStart.value"
               :current-difficulty="currentDifficulty"
               :current-chord-state="currentChordState"
-              @toggle-clave="toggleClave"
+              @set-clave="setClave"
               @toggle-cifra="toggleCifra"
               @toggle-answer="gameSettings.toggleAnswer"
               @toggle-difficulty="toggleDifficulty"
               @toggle-chord-state="toggleChordState"
             />
 
+            <template v-if="!(gameState.messageEnd.value && roundResult)">
             <ScoreBoard
               :time-formatted="timer.timeFormatted.value"
               :score="score.score.value"
               :total-notes="allChords.length"
               :has-answer="gameSettings.hasAnswer.value"
               :is-start="gameState.isStart.value"
-              :current-note-name="getCurrentChordName()"
+              :current-note-name="getCurrentAnswerLabel()"
             />
+            <p
+              v-if="!gameState.isStart.value"
+              data-onboarding
+              class="mt-6 text-center text-stone-200"
+            >
+              {{ instruction }}
+            </p>
+            </template>
           </div>
+          <template v-if="!(gameState.messageEnd.value && roundResult)">
           <div
-            class="flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-12"
+            class="relative flex flex-wrap w-full box-border justify-center gap-8 border-2 border-primary-900 rounded-lg pt-12 pb-4 pl-4 pr-4 sm:px-12 sm:py-8 bg-primary-900 my-6 transition-shadow"
+            :class="feedback.staffFeedbackClass.value"
           >
-            <div class="flex justify-center flex-col h-[12.5rem]">
-              <Staff :class="classOutPautaChord">
+            <span
+              v-if="feedback.lastResult.value"
+              aria-hidden="true"
+              class="absolute top-2 right-4 text-4xl font-bold leading-none"
+              :class="
+                feedback.lastResult.value === 'success'
+                  ? 'text-teal-300'
+                  : 'text-rose-300'
+              "
+              >{{ feedback.lastResult.value === 'success' ? '✓' : '✗' }}</span
+            >
+            <!-- canto superior esquerdo: não cobre notas graves nem agudas -->
+            <p
+              v-if="revealedName"
+              class="absolute top-3 left-4 text-lg font-bold text-rose-200"
+            >
+              Era {{ revealedName }}
+            </p>
+            <StaffFrame>
+              <Staff :class="gameState.isStart.value ? classOutPautaChord : ''">
                 <ChordNotes
                   v-show="gameState.isStart.value"
                   :positions="currentChordPositions"
@@ -64,12 +110,14 @@
                   :type="typeClave.value"
                 />
               </Staff>
-            </div>
+            </StaffFrame>
             <!-- btn group -->
             <NotesButtonGroup
               :is-start="gameState.isStart.value"
               :is-cifra="isCifra"
-              @note-selected="onSequenceNoteSelected"
+              :revealed-index="revealedIndex"
+              :is-holding="isHolding"
+              @note-selected="onNoteSelected"
             />
           </div>
           <div class="flex gap-4">
@@ -90,21 +138,30 @@
                 gameState.isStart.value
               "
               class="pt-0 pb-0"
+              aria-label="Tocar o acorde de novo"
+              title="Tocar o acorde de novo"
             >
-              <svg-icon type="mdi" :path="mdilPlay"></svg-icon>
+              <svg-icon
+                type="mdi"
+                aria-hidden="true"
+                :path="mdilPlay"
+              ></svg-icon>
             </btn>
           </div>
-          <div
-            v-show="
-              gameState.messageEnd.value ||
-              (currentGameIndex >= allChords.length && allChords.length > 0)
-            "
-          >
-            <h1 class="text-white text-center">Fim do jogo!</h1>
-            <p class="text-gray-300 text-center mt-2">
-              Você completou todos os {{ allChords.length }} acordes!
-            </p>
-          </div>
+          </template>
+          <ResultPanel
+            v-if="gameState.messageEnd.value && roundResult"
+            :time-ms="roundResult.timeMs"
+            :success="roundResult.success"
+            :error="roundResult.error"
+            :mistakes="roundResult.mistakes"
+            :is-new-record="roundResult.isNewRecord"
+            :previous="roundResult.previous"
+            :best="roundResult.best"
+            :context="roundResult.context"
+            :record-notice="roundResult.recordNotice"
+            @play-again="() => handleToggleStart(toggleStart, gameState)"
+          />
         </div>
       </div>
     </template>
@@ -113,12 +170,15 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue';
+import { RouterLink } from 'vue-router';
 import GameContainer from '@/components/GameContainer.vue';
 import ChordNotes from '@/components/ChordNotes.vue';
 import ChordsType from '@/components/ChordsType.vue';
 import Staff from '@/components/Staff.vue';
+import StaffFrame from '@/components/StaffFrame.vue';
 import GameSettings from '@/components/GameSettings.vue';
 import ScoreBoard from '@/components/ScoreBoard.vue';
+import ResultPanel from '@/components/ResultPanel.vue';
 import Btn from '@/components/Btn.vue';
 import NotesButtonGroup from '@/components/NotesButtonGroup.vue';
 
@@ -126,6 +186,8 @@ import SvgIcon from '@jamescoyle/vue-icon';
 import { mdilPlay } from '@mdi/light-js';
 import { useSequencyNotes } from '@/hooks/useSequencyNotes.js';
 import { notas, ClaveLabel } from '@/common/AllPositionNotas.js';
+import { useAnswerReveal, REVEAL_DURATION } from '@/hooks/useAnswerReveal.js';
+import { chordLedgerClass } from '@/common/ledgerLines.js';
 
 // Tipo para uma nota musical
 interface Note {
@@ -135,11 +197,11 @@ interface Note {
   position_fa?: number[];
   position_do?: number[];
   position_do_3?: number[];
-  sol_cifra?: string[];
 }
 
 const {
-  toggleClave,
+  setClave,
+  claveOptions,
   typeClave,
   toggleCifra,
   isCifra,
@@ -149,10 +211,38 @@ const {
   toggleChordState,
 } = useSequencyNotes();
 
-// Estado da validação
-const validationResult = ref<{ isValid: boolean; error?: string } | undefined>(
-  undefined,
+const {
+  revealedIndex,
+  revealedName,
+  reveal,
+  clear: clearReveal,
+} = useAnswerReveal();
+
+// O GameContainer avisa quando passar ao próximo acorde (na hora, se acertou;
+// depois de revelar a tônica, se errou).
+const onAdvance = (): void => {
+  clearReveal();
+  nextChord();
+};
+
+// Instrução curta mostrada antes de iniciar (onboarding).
+const instruction =
+  'Um acorde de três notas aparece na pauta: toque na tônica, a nota que dá nome ao acorde (ou use as teclas C a B). O cronômetro começa em Iniciar.';
+
+// Recorde pessoal separado por dificuldade + estado do acorde + clave.
+const recordKey = computed(
+  () =>
+    `acorde:${currentDifficulty.value.value}:${currentChordState.value.value}:${typeClave.value.value}`,
 );
+const recordLabel = computed(
+  () =>
+    `Clave de ${typeClave.value.text} · ${currentDifficulty.value.text} · ${currentChordState.value.text}`,
+);
+
+// Estado da validação
+const validationResult = ref<
+  { isValid: boolean; error?: string; correctName?: string } | undefined
+>(undefined);
 
 // Acorde atual do jogo
 const currentChord = ref<Note[]>([]);
@@ -172,50 +262,9 @@ const currentChordPositions = computed(() => {
 });
 
 // Classe para acordes fora da pauta (similar ao classOutPauta para notas individuais)
-const classOutPautaChord = computed(() => {
-  const positions = currentChordPositions.value;
-  if (positions.length === 0) return '';
-
-  let result = '';
-  let hasTopOut = false;
-  let hasBottomOut = false;
-  let hasSecondLineTop = false;
-  let hasSecondLineBottom = false;
-
-  // Verificar cada posição do acorde
-  positions.forEach(position => {
-    // Posições muito altas (acima da pauta)
-    if (position < -23) {
-      hasTopOut = true;
-      if (position < -47) {
-        hasSecondLineTop = true;
-      }
-    }
-    // Posições muito baixas (abaixo da pauta)
-    else if (position > 108) {
-      hasBottomOut = true;
-      if (position >= 122) {
-        hasSecondLineBottom = true;
-      }
-    }
-  });
-
-  // Construir a classe baseada nas condições encontradas
-  if (hasTopOut && hasBottomOut) {
-    result = 'out top bottom';
-  } else if (hasTopOut) {
-    result = 'out top';
-  } else if (hasBottomOut) {
-    result = 'out bottom';
-  }
-
-  // Adicionar linhas suplementares se necessário
-  if (hasSecondLineTop || hasSecondLineBottom) {
-    result += ' second_line';
-  }
-
-  return result;
-});
+const classOutPautaChord = computed(() =>
+  chordLedgerClass(currentChordPositions.value),
+);
 
 // Função para determinar o estado de um acorde
 // Sistema: valor maior = nota mais grave (nota no baixo)
@@ -441,92 +490,6 @@ const generateMediumOnlyChords = () => {
   return mediumOnlyChords;
 };
 
-// Função para gerar exercícios adicionais do nível difícil (complementam básicos + médios)
-// Mesmos 7 acordes básicos, mas em terceira oitava/posição
-const generateHardOnlyChords = () => {
-  const hardOnlyChords: {
-    chord: Note[];
-    positions: number[];
-    tonicNote: Note;
-  }[] = [];
-  const claveKey = ClaveLabel[
-    typeClave.value.value as keyof typeof ClaveLabel
-  ] as keyof Note;
-
-  const mode = currentChordState.value.value;
-
-  // Os mesmos 7 acordes básicos
-  const basicChordPatterns = [
-    [0, 2, 4], // Dó-Mi-Sol
-    [1, 3, 5], // Ré-Fá-Lá
-    [2, 4, 6], // Mi-Sol-Si
-    [3, 5, 0], // Fá-Lá-Dó
-    [4, 6, 1], // Sol-Si-Ré
-    [5, 0, 2], // Lá-Dó-Mi
-    [6, 1, 3], // Si-Ré-Fá
-  ];
-
-  basicChordPatterns.forEach(pattern => {
-    const [tonicaIndex, tercaIndex, quintaIndex] = pattern;
-    const chord = [notas[tonicaIndex], notas[tercaIndex], notas[quintaIndex]];
-
-    const tonicaPositions = (notas[tonicaIndex][claveKey] as number[]) || [];
-    const tercaPositions = (notas[tercaIndex][claveKey] as number[]) || [];
-    const quintaPositions = (notas[quintaIndex][claveKey] as number[]) || [];
-
-    // Pegar a terceira posição (índice 2) de cada nota
-    const tonicaPos = tonicaPositions[2];
-    const tercaPos = tercaPositions[2];
-    const quintaPos = quintaPositions[2];
-
-    if (
-      tonicaPos !== undefined &&
-      tercaPos !== undefined &&
-      quintaPos !== undefined
-    ) {
-      if (
-        tonicaPos !== tercaPos &&
-        tonicaPos !== quintaPos &&
-        tercaPos !== quintaPos
-      ) {
-        const state = getChordState(tonicaPos, tercaPos, quintaPos);
-
-        // Filtrar por estado
-        if (mode === 'fundamental' && state === 'fundamental') {
-          hardOnlyChords.push({
-            chord,
-            positions: [tonicaPos, tercaPos, quintaPos],
-            tonicNote: notas[tonicaIndex],
-          });
-        } else if (mode === 'inversion' && state === 'inversion') {
-          hardOnlyChords.push({
-            chord,
-            positions: [tonicaPos, tercaPos, quintaPos],
-            tonicNote: notas[tonicaIndex],
-          });
-        } else if (mode === 'all') {
-          hardOnlyChords.push({
-            chord,
-            positions: [tonicaPos, tercaPos, quintaPos],
-            tonicNote: notas[tonicaIndex],
-          });
-        }
-      }
-    }
-  });
-
-  // Embaralhar
-  for (let i = hardOnlyChords.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [hardOnlyChords[i], hardOnlyChords[j]] = [
-      hardOnlyChords[j],
-      hardOnlyChords[i],
-    ];
-  }
-
-  return hardOnlyChords;
-};
-
 // Função para gerar nível médio - variações dos acordes básicos
 const generateMediumChords = () => {
   const basicChords = generateBasicChords();
@@ -547,40 +510,11 @@ const generateMediumChords = () => {
   return allMediumChords;
 };
 
-// Função para gerar todos os acordes possíveis sem repetir posições (nível difícil)
-const generateAllChords = () => {
-  if (currentDifficulty.value.value === 'easy') {
-    return generateBasicChords();
-  }
-
-  if (currentDifficulty.value.value === 'medium') {
-    return generateMediumChords();
-  }
-
-  const basicChords = generateBasicChords();
-  const mediumOnlyChords = generateMediumOnlyChords();
-  const hardOnlyChords = generateHardOnlyChords();
-
-  // Combinar: básicos + médios + difíceis (acumulativo)
-  const allChords = [...basicChords, ...mediumOnlyChords, ...hardOnlyChords];
-
-  // Embaralhar o array final
-  for (let i = allChords.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [allChords[i], allChords[j]] = [allChords[j], allChords[i]];
-  }
-
-  return allChords;
-};
-
-// const levelTwo = (basicChords: {
-//   chord: Note[];
-//   positions: number[];
-//   tonicNote: Note;
-// }) => {
-
-//   return basicChords;
-// };
+// Exercícios da rodada conforme a dificuldade (Médio inclui os do Fácil).
+const generateAllChords = () =>
+  currentDifficulty.value.value === 'medium'
+    ? generateMediumChords()
+    : generateBasicChords();
 
 // Inicializar o jogo com todos os acordes
 const initializeGame = () => {
@@ -589,11 +523,6 @@ const initializeGame = () => {
 
   if (allChords.value.length > 0) {
     currentChord.value = allChords.value[0].chord;
-    console.log('Jogo inicializado com', allChords.value.length, 'acordes');
-    console.log(
-      'Primeiro acorde:',
-      currentChord.value.map(n => n.name).join(' - '),
-    );
   }
 };
 
@@ -602,12 +531,7 @@ const nextChord = () => {
   currentGameIndex.value++;
   if (currentGameIndex.value < allChords.value.length) {
     currentChord.value = allChords.value[currentGameIndex.value].chord;
-    console.log(
-      `Acorde ${currentGameIndex.value + 1}/${allChords.value.length}:`,
-      currentChord.value.map(n => n.name).join(' - '),
-    );
   } else {
-    console.log('Fim do jogo!');
     currentChord.value = [];
   }
 };
@@ -625,10 +549,15 @@ const getCurrentChordName = (): string => {
   return currentGameChord.tonicNote.name;
 };
 
-// Função chamada quando uma nota é selecionada
-const onSequenceNoteSelected = (noteIndex: number) => {
-  // Validar imediatamente se a nota selecionada é a tônica
-  handleValidateNote(noteIndex);
+// Resposta exibida com "mostrar resposta": a tônica pelo nome ou pela cifra.
+const getCurrentAnswerLabel = (): string => {
+  if (
+    allChords.value.length === 0 ||
+    currentGameIndex.value >= allChords.value.length
+  )
+    return '';
+  const tonic = allChords.value[currentGameIndex.value].tonicNote;
+  return isCifra.value ? tonic.cifra : tonic.name;
 };
 
 // Função wrapper para lidar com a emissão do GameContainer
@@ -653,23 +582,17 @@ const handleValidateNote = (noteIndex: number): void => {
   // Verificar se a nota selecionada é a tônica
   const isValid = selectedNote.name === tonicNote.name;
 
-  validationResult.value = { isValid };
+  // Objeto novo a cada resposta: o watch do GameContainer reage à troca de
+  // referência, então não é preciso limpar o resultado depois.
+  validationResult.value = {
+    isValid,
+    correctName: isValid ? undefined : tonicNote.name,
+  };
 
-  // if (!isValid) {
-  //   const chordNotes = currentGameChord.chord.map(n => n.name).join('-');
-  //   const positions = currentGameChord.positions.join(', ');
-  //   console.error(
-  //     `Errou! Acorde na pauta: "${chordNotes}" (pos: [${positions}]px) | T\u00f4nica: "${tonicNote.name}" | Selecionado: "${selectedNote.name}"`,
-  //   );
-  // }
+  if (!isValid) {
+    reveal(notas.findIndex(n => n.name === tonicNote.name));
+  }
 
-  // Avançar para o próximo acorde após um delay
-  nextChord();
-
-  // Limpar resultado da validação
-  setTimeout(() => {
-    validationResult.value = undefined;
-  }, 500);
 };
 
 // Função para gerenciar toggle personalizado

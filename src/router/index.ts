@@ -1,8 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router';
 import HomeView from '../views/HomeView.vue';
-import ChordsView from '@/views/ChordsView.vue';
 import basePage from '@/views/base/basePage.vue';
-import SequencyNotesView from '@/views/SequencyNotesView.vue';
 
 const router = createRouter({
   history: createWebHistory(import.meta.env.BASE_URL),
@@ -17,21 +15,21 @@ const router = createRouter({
           component: HomeView,
         },
         {
+          // as telas de jogo carregam sob demanda (trazem o Tone.js)
           path: '/chords',
           name: 'chords',
-          component: ChordsView,
+          component: () => import('@/views/ChordsView.vue'),
         },
         {
           path: '/sequency_notes',
           name: 'sequency_notes',
-          component: SequencyNotesView,
+          component: () => import('@/views/SequencyNotesView.vue'),
         },
       ],
     },
     {
-      path: '/about',
-      name: 'about',
-      component: () => import('../views/AboutView.vue'),
+      path: '/:pathMatch(.*)*',
+      redirect: { name: 'home' },
     },
   ],
 });

@@ -1,6 +1,6 @@
 <template>
   <div
-    class="transition sm:flex sm:justify-center sm:items-center bg-primary-950 h-full min-h-screen"
+    class="transition sm:flex sm:justify-center sm:items-center bg-primary-950 text-stone-100 h-full min-h-screen"
   >
     <slot>
       <router-view />

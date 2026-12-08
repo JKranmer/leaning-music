@@ -10,8 +10,6 @@ module.exports = {
         'primary-950': '#122222',
         'primary-900': '#1c3535',
         'primary-500': '#337a7a',
-        success: '#7e5bef',
-        error: '#ff49db',
       },
     },
   },
