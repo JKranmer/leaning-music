@@ -30,6 +30,14 @@
       Claves de Sol, Fá e Dó (3ª e 4ª linha). Funciona no celular e no
       computador, com atalhos de teclado.
     </p>
+
+    <p class="mt-4 text-center text-sm">
+      <RouterLink
+        :to="{ name: 'sobre' }"
+        class="text-teal-300 underline-offset-4 hover:underline"
+        >Sobre o Harmony e quem fez</RouterLink
+      >
+    </p>
   </div>
 </template>
 

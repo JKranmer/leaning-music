@@ -25,6 +25,11 @@ const router = createRouter({
           name: 'sequency_notes',
           component: () => import('@/views/SequencyNotesView.vue'),
         },
+        {
+          path: '/sobre',
+          name: 'sobre',
+          component: () => import('@/views/AboutView.vue'),
+        },
       ],
     },
     {
