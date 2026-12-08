@@ -73,16 +73,34 @@
       <ul v-else class="mt-2 flex flex-wrap gap-2" data-mistakes>
         <li
           v-for="item in mistakeSummary"
-          :key="item.name"
+          :key="item.key"
           class="rounded-full border border-rose-300 px-3 pt-1 pb-0.5 text-rose-100"
         >
-          {{ item.name }}
-          <span class="text-rose-200">
+          {{ item.name
+          }}<span v-if="item.where" class="text-rose-200">
+            · {{ item.where }}</span
+          >
+          <span v-if="!item.where || item.count > 1" class="text-rose-200">
             ({{ item.count }}
             {{ item.count === 1 ? 'erro' : 'erros' }})</span
           >
         </li>
       </ul>
+      <template v-if="canReview && mistakeSummary.length > 0">
+        <p id="review-hint" class="mt-4 text-sm text-stone-200">
+          Uma rodada curta só com estas posições. É uma revisão: não conta
+          para o recorde.
+        </p>
+        <Btn
+          class="mt-2 w-full sm:w-auto"
+          background="bg-teal-800"
+          aria-describedby="review-hint"
+          data-review
+          @click="emit('review')"
+        >
+          Treinar estas notas
+        </Btn>
+      </template>
     </div>
 
     <Btn
@@ -101,14 +119,18 @@ import { computed, onMounted, ref } from 'vue';
 import Btn from '@/components/Btn.vue';
 import { formatTime } from '@/hooks/useTimer.js';
 import { accuracyOf, type BestRecord } from '@/hooks/useBestScore.js';
+import {
+  describeStaffPosition,
+  type RoundMistake,
+} from '@/common/staffPositions.js';
 
 const props = withDefaults(
   defineProps<{
     timeMs: number;
     success: number;
     error: number;
-    /** Nomes das respostas certas que o usuário errou, na ordem. */
-    mistakes?: string[];
+    /** Respostas certas das notas erradas (com a posição, se houver). */
+    mistakes?: RoundMistake[];
     isNewRecord?: boolean;
     previous?: BestRecord | null;
     best?: BestRecord | null;
@@ -116,6 +138,8 @@ const props = withDefaults(
     context?: string;
     /** Explica por que a rodada não conta para o recorde. */
     recordNotice?: string;
+    /** Mostra "Treinar estas notas" (rodada só com as posições erradas). */
+    canReview?: boolean;
   }>(),
   {
     mistakes: () => [],
@@ -124,10 +148,11 @@ const props = withDefaults(
     best: null,
     context: '',
     recordNotice: '',
+    canReview: false,
   },
 );
 
-const emit = defineEmits<{ 'play-again': [] }>();
+const emit = defineEmits<{ 'play-again': []; review: [] }>();
 
 // o aviso de recorde não registrado tem prioridade sobre o selo
 const showNewRecord = computed(() => props.isNewRecord && !props.recordNotice);
@@ -140,13 +165,33 @@ const accuracy = computed(() =>
 const describe = (record: BestRecord) =>
   `${accuracyOf(record)}% em ${formatTime(record.timeMs / 1000)}`;
 
-// Agrupa os erros por nota, do mais errado para o menos errado.
+// Agrupa os erros por nota e posição, do mais errado para o menos errado;
+// no empate, da posição mais grave para a mais aguda (como na pauta).
+// Sem posição (acordes), agrupa só pelo nome.
 const mistakeSummary = computed(() => {
-  const counts = new Map<string, number>();
-  props.mistakes.forEach(name => counts.set(name, (counts.get(name) ?? 0) + 1));
-  return [...counts.entries()]
-    .map(([name, count]) => ({ name, count }))
-    .sort((a, b) => b.count - a.count);
+  const groups = new Map<
+    string,
+    { key: string; name: string; position?: number; count: number }
+  >();
+  props.mistakes.forEach(({ name, position }) => {
+    const key = `${name}|${position ?? ''}`;
+    const group = groups.get(key);
+    if (group) group.count += 1;
+    else groups.set(key, { key, name, position, count: 1 });
+  });
+  return [...groups.values()]
+    .map(group => ({
+      ...group,
+      where:
+        group.position === undefined
+          ? ''
+          : describeStaffPosition(group.position),
+    }))
+    .sort(
+      (a, b) =>
+        b.count - a.count ||
+        (b.position ?? 0) - (a.position ?? 0),
+    );
 });
 
 const titleRef = ref<HTMLElement | null>(null);

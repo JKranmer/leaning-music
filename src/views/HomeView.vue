@@ -3,7 +3,7 @@
     <header class="text-center">
       <h1 class="text-5xl font-bold tracking-tight sm:text-6xl">Harmony</h1>
       <p class="mx-auto mt-4 max-w-xl text-lg text-stone-200 sm:text-xl">
-        Leia partitura mais rápido em 1 minuto por dia, em qualquer clave.
+        Leia partitura mais rápido em 1 minuto por dia, em quatro claves.
       </p>
     </header>
 
@@ -29,6 +29,14 @@
     <p class="mt-10 text-center text-sm text-stone-300">
       Claves de Sol, Fá e Dó (3ª e 4ª linha). Funciona no celular e no
       computador, com atalhos de teclado.
+    </p>
+
+    <p class="mt-4 text-center text-sm">
+      <RouterLink
+        :to="{ name: 'sobre' }"
+        class="text-teal-300 underline-offset-4 hover:underline"
+        >Sobre o Harmony e quem fez</RouterLink
+      >
     </p>
   </div>
 </template>

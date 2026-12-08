@@ -67,13 +67,13 @@ describe('ResultPanel', () => {
     expect(wrapper.get('[data-best]').text()).toContain('Primeiro recorde');
   });
 
-  it('agrupa as notas erradas, da mais errada para a menos', () => {
+  it('sem posição (acordes), agrupa as notas erradas, da mais errada para a menos', () => {
     wrapper = mount(ResultPanel, {
       props: {
         timeMs: 1,
         success: 15,
         error: 4,
-        mistakes: ['Fá', 'Dó', 'Fá', 'Fá'],
+        mistakes: [{ name: 'Fá' }, { name: 'Dó' }, { name: 'Fá' }, { name: 'Fá' }],
       },
     });
     const items = wrapper.findAll('[data-mistakes] li').map(li =>
@@ -123,5 +123,87 @@ describe('ResultPanel', () => {
       'Recorde não registrado: resposta visível.',
     );
     expect(wrapper.get('[data-best]').text()).not.toContain('recorde');
+  });
+
+  describe('U2: onde estava cada erro e "Treinar estas notas"', () => {
+    const itens = (w: VueWrapper) =>
+      w.findAll('[data-mistakes] li').map(li => li.text().replace(/\s+/g, ' '));
+
+    it('com posição, mostra a nota e onde ela estava, da mais grave para a mais aguda', () => {
+      wrapper = mount(ResultPanel, {
+        props: {
+          timeMs: 1,
+          success: 16,
+          error: 3,
+          mistakes: [
+            { name: 'Fá', position: 12 },
+            { name: 'Dó', position: 109 },
+            { name: 'Sol', position: -23 },
+          ],
+        },
+      });
+      expect(itens(wrapper)).toEqual([
+        'Dó · 1ª linha suplementar inferior',
+        'Fá · 4ª linha',
+        'Sol · acima da 5ª linha',
+      ]);
+    });
+
+    it('mesma nota em posições diferentes aparece separada; repetida mostra a contagem', () => {
+      wrapper = mount(ResultPanel, {
+        props: {
+          timeMs: 1,
+          success: 16,
+          error: 3,
+          mistakes: [
+            { name: 'Dó', position: 25 },
+            { name: 'Dó', position: 109 },
+            { name: 'Dó', position: 109 },
+          ],
+        },
+      });
+      expect(itens(wrapper)).toEqual([
+        'Dó · 1ª linha suplementar inferior (2 erros)',
+        'Dó · 3º espaço',
+      ]);
+    });
+
+    it('com canReview e erros, mostra o botão com o aviso de que não conta para o recorde', async () => {
+      wrapper = mount(ResultPanel, {
+        props: {
+          timeMs: 1,
+          success: 18,
+          error: 1,
+          mistakes: [{ name: 'Fá', position: 12 }],
+          canReview: true,
+        },
+      });
+      const btn = wrapper.get('[data-review]');
+      expect(btn.element.tagName).toBe('BUTTON');
+      expect(btn.text()).toBe('Treinar estas notas');
+      const hint = wrapper.get(`#${btn.attributes('aria-describedby')}`);
+      expect(hint.text()).toContain('não conta para o recorde');
+      await btn.trigger('click');
+      expect(wrapper.emitted('review')).toHaveLength(1);
+      expect(wrapper.emitted('play-again')).toBeUndefined();
+    });
+
+    it('sem canReview, ou sem erros, o botão não aparece', () => {
+      wrapper = mount(ResultPanel, {
+        props: {
+          timeMs: 1,
+          success: 18,
+          error: 1,
+          mistakes: [{ name: 'Fá', position: 12 }],
+        },
+      });
+      expect(wrapper.find('[data-review]').exists()).toBe(false);
+      wrapper.unmount();
+      wrapper = mount(ResultPanel, {
+        props: { timeMs: 1, success: 19, error: 0, canReview: true },
+      });
+      expect(wrapper.find('[data-review]').exists()).toBe(false);
+      expect(wrapper.find('#review-hint').exists()).toBe(false);
+    });
   });
 });

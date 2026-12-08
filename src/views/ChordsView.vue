@@ -5,6 +5,8 @@
     :record-key="recordKey"
     :record-label="recordLabel"
     :error-hold-ms="REVEAL_DURATION"
+    :sound-preference-key="`${NOTA_PREF}som`"
+    :review-enabled="!isIntervalMode"
     @validate-note="handleValidateNote"
     @advance="onAdvance"
   >
@@ -22,6 +24,10 @@
         repeatSynth,
         roundResult,
         isHolding,
+        startReview,
+        canReview,
+        isReviewRound,
+        roundTotal,
       }"
     >
       <div
@@ -59,13 +65,22 @@
             <ScoreBoard
               :time-formatted="timer.timeFormatted.value"
               :score="score.score.value"
-              :total-notes="allPositionNotas.length"
+              :total-notes="roundTotal"
               :has-answer="gameSettings.hasAnswer.value"
               :is-start="gameState.isStart.value"
               :current-note-name="
                 answerLabel(gameState.gameState.value.currentPosition)
               "
             />
+            <p
+              v-if="isReviewRound && gameState.isStart.value"
+              ref="reviewBanner"
+              tabindex="-1"
+              data-review-banner
+              class="mt-4 focus:outline-none rounded-md border border-teal-300 px-3 pt-1.5 pb-1 text-center text-sm text-teal-100"
+            >
+              Revisão: só as notas que você errou. Não conta para o recorde.
+            </p>
             <p
               v-if="!gameState.isStart.value"
               data-onboarding
@@ -174,7 +189,9 @@
             :best="roundResult.best"
             :context="roundResult.context"
             :record-notice="roundResult.recordNotice"
+            :can-review="canReview"
             @play-again="toggleStart"
+            @review="onReview(startReview)"
           />
         </div>
       </div>
@@ -183,7 +200,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue';
+import { ref, computed, nextTick } from 'vue';
 import { RouterLink } from 'vue-router';
 import GameContainer from '@/components/GameContainer.vue';
 import MusicalNote from '@/components/MusicalNote.vue';
@@ -195,14 +212,11 @@ import ScoreBoard from '@/components/ScoreBoard.vue';
 import ResultPanel from '@/components/ResultPanel.vue';
 import Btn from '@/components/Btn.vue';
 import NotesButtonGroup from '@/components/NotesButtonGroup.vue';
-import {
-  allPositionNotas,
-  ClaveLabel,
-  notas,
-} from '@/common/AllPositionNotas.js';
+import { ClaveLabel, notas } from '@/common/AllPositionNotas.js';
 import SvgIcon from '@jamescoyle/vue-icon';
 import { mdilPlay } from '@mdi/light-js';
-import { useChords } from '@/hooks/useChords.js';
+import { useChords, NOTA_PREF } from '@/hooks/useChords.js';
+import { useStoredPreference } from '@/hooks/useStoredPreference.js';
 import { useAnswerReveal, REVEAL_DURATION } from '@/hooks/useAnswerReveal.js';
 
 const {
@@ -230,6 +244,16 @@ const {
 const onAdvance = (): void => {
   clearReveal();
   if (isIntervalMode.value) regenerateInterval();
+};
+
+// "Treinar estas notas": o painel some com o botão, então o foco vai para a
+// faixa que avisa que é revisão (como o painel leva o foco ao título); dali
+// o Tab segue para os botões de nota (D16).
+const reviewBanner = ref<HTMLElement | null>(null);
+const onReview = async (startReview: () => void): Promise<void> => {
+  startReview();
+  await nextTick();
+  reviewBanner.value?.focus();
 };
 
 // Instrução curta mostrada antes de iniciar (onboarding).
@@ -265,20 +289,18 @@ interface GameState {
   availablePositions: number[];
 }
 
-// Constantes para validação
-const VALIDATION_MODES = {
-  CLAVE: 0,
-  INTERVAL: 1,
-} as const;
-
-const type_interval = ref<0 | 1>(VALIDATION_MODES.CLAVE);
-const isIntervalMode = computed(
-  () => type_interval.value === VALIDATION_MODES.INTERVAL,
+// Modo da tela (Leitura ou Intervalo), lembrado entre visitas (U1).
+type GameMode = 'leitura' | 'intervalo';
+const isGameMode = (value: unknown): value is GameMode =>
+  value === 'leitura' || value === 'intervalo';
+const gameMode = useStoredPreference<GameMode>(
+  `${NOTA_PREF}modo`,
+  'leitura',
+  isGameMode,
 );
+const isIntervalMode = computed(() => gameMode.value === 'intervalo');
 const toggleIntervalMode = () => {
-  type_interval.value = isIntervalMode.value
-    ? VALIDATION_MODES.CLAVE
-    : VALIDATION_MODES.INTERVAL;
+  gameMode.value = isIntervalMode.value ? 'leitura' : 'intervalo';
 };
 
 // Função principal de validação chamada pelo GameContainer
@@ -316,7 +338,7 @@ const findCorrectNoteIndex = (
     (n[claveKey] as number[] | undefined)?.includes(currentPosition),
   );
   if (currentIdx < 0) return -1;
-  return type_interval.value === VALIDATION_MODES.CLAVE
+  return !isIntervalMode.value
     ? currentIdx
     : (currentIdx + currentInterval.value.steps) % notas.length;
 };
@@ -352,7 +374,7 @@ const validateNoteSelection = (
 
   try {
     const isValid =
-      type_interval.value === VALIDATION_MODES.CLAVE
+      !isIntervalMode.value
         ? validateClaveNote(noteIndex, gameState.currentPosition, claveType)
         : validateIntervalNote(noteIndex, gameState.currentPosition, claveType);
 
