@@ -41,8 +41,10 @@ describe('AboutView', () => {
     expect(text).not.toContain('uma nota por vez');
     expect(text).not.toContain('ficar automática');
     expect(wrapper.get('header').text()).toContain(
-      'Um treino rápido de leitura de partitura, em qualquer clave.',
+      'Um treino rápido de leitura de partitura, em quatro claves.',
     );
+    // D19: o app treina quatro claves, não "qualquer clave"
+    expect(wrapper.text()).not.toContain('qualquer clave');
     const revisao = wrapper
       .findAll('section[aria-labelledby="sobre-materias"] li')
       .find(li => li.get('h3').text() === 'Revisão dos erros')!;

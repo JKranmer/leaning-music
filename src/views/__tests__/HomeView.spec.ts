@@ -10,8 +10,10 @@ describe('HomeView', () => {
     const wrapper = mountHome();
     expect(wrapper.get('h1').text()).toBe('Harmony');
     expect(wrapper.text()).toContain(
-      'Leia partitura mais rápido em 1 minuto por dia, em qualquer clave.',
+      'Leia partitura mais rápido em 1 minuto por dia, em quatro claves.',
     );
+    // D19: o app treina quatro claves, não "qualquer clave"
+    expect(wrapper.text()).not.toContain('qualquer clave');
   });
 
   it('tem um card navegável para cada modo, dentro de uma nav rotulada', () => {

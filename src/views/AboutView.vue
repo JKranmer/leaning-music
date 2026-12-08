@@ -11,7 +11,7 @@
         Sobre o Harmony
       </h1>
       <p class="mt-4 text-lg text-stone-200">
-        Um treino rápido de leitura de partitura, em qualquer clave.
+        Um treino rápido de leitura de partitura, em quatro claves.
       </p>
     </header>
 

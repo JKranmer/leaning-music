@@ -3,7 +3,7 @@
     <header class="text-center">
       <h1 class="text-5xl font-bold tracking-tight sm:text-6xl">Harmony</h1>
       <p class="mx-auto mt-4 max-w-xl text-lg text-stone-200 sm:text-xl">
-        Leia partitura mais rápido em 1 minuto por dia, em qualquer clave.
+        Leia partitura mais rápido em 1 minuto por dia, em quatro claves.
       </p>
     </header>
 
