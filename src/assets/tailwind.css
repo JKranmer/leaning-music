@@ -3,6 +3,23 @@
 @tailwind utilities;
 
 @layer base {
+  /*
+   * Toques rápidos seguidos nos botões não podem virar "toque duplo para zoom"
+   * no celular (atrapalha a rodada cronometrada). `manipulation` desliga só o
+   * zoom por toque duplo: rolagem e zoom de pinça continuam valendo
+   * (acessibilidade, ver L4). Vale para a página toda porque o navegador
+   * combina o touch-action de cada elemento com o dos seus ancestrais.
+   */
+  html {
+    touch-action: manipulation;
+  }
+
+  /* Tocar várias vezes num botão não seleciona o texto dele. */
+  button {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
   /* Foco visível só para teclado, no tom de acento, em todo elemento focável. */
   :focus-visible {
     outline: 2px solid theme('colors.teal.300');

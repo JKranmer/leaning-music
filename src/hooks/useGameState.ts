@@ -46,8 +46,14 @@ export const useGameState = () => {
     return Math.floor(Math.random() * availablePositions);
   };
 
-  const initGame = (): void => {
-    positionNotas.value = [...allPositionNotas];
+  /**
+   * Começa uma rodada com as posições informadas (padrão: as 19). A rodada
+   * de revisão passa só as posições erradas; lista vazia volta ao padrão.
+   */
+  const initGame = (positions: readonly number[] = allPositionNotas): void => {
+    positionNotas.value = [
+      ...(positions.length > 0 ? positions : allPositionNotas),
+    ];
     messageEnd.value = false;
     positionNota.value = randomPosition();
   };
