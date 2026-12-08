@@ -2,7 +2,6 @@ import { describe, it, expect, afterEach } from 'vitest';
 import { h } from 'vue';
 import { mount, flushPromises, type VueWrapper } from '@vue/test-utils';
 import { AllLabelPositionNotasFa } from '../../common/AllPositionNotas.js';
-import { useChords } from '../../hooks/useChords.js';
 import GameContainer from '../GameContainer.vue';
 import { playedNotes as playNote } from '../../test/stubs/tone.js';
 
@@ -35,8 +34,7 @@ afterEach(() => {
 });
 
 describe('GameContainer: clave recebida por prop (D8)', () => {
-  it('toca a nota na clave da prop, não na clave global do useChords', async () => {
-    useChords().setClave('sol'); // estado global diferente da prop
+  it('toca a nota na clave da prop', async () => {
     montar({ clave: 'fa' });
     api.audio.toggleVolume();
     api.toggleStart();
@@ -46,7 +44,6 @@ describe('GameContainer: clave recebida por prop (D8)', () => {
   });
 
   it('emite validateNote com a clave da prop', async () => {
-    useChords().setClave('sol');
     const w = montar({ clave: 'do-line-3' });
     api.toggleStart();
     await flushPromises();

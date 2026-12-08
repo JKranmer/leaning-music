@@ -10,15 +10,18 @@ const INTERVALS = [
   { steps: 6, name: '7ª' },
 ];
 
-// Estado no nível de módulo (singleton) — compartilhado entre todas as instâncias
-const typeClave = ref(CLAVE_OPTIONS[0]);
-const isCifra = ref(false);
-const intervalFilter = ref<number | null>(null);
-const currentInterval = ref({
+const randomInterval = () => ({
   ...INTERVALS[Math.floor(Math.random() * INTERVALS.length)],
 });
 
+// Estado por instância, como no useSequencyNotes: cada montagem da tela
+// começa com Sol, sem cifra e intervalo aleatório, sem precisar de reset.
 export const useChords = () => {
+  const typeClave = ref(CLAVE_OPTIONS[0]);
+  const isCifra = ref(false);
+  const intervalFilter = ref<number | null>(null);
+  const currentInterval = ref(randomInterval());
+
   // CLAVE
   const setClave = (value: string) => {
     const option = findClave(value);
@@ -53,13 +56,6 @@ export const useChords = () => {
     regenerateInterval();
   };
 
-  const resetState = () => {
-    typeClave.value = CLAVE_OPTIONS[0];
-    isCifra.value = false;
-    intervalFilter.value = null;
-    regenerateInterval();
-  };
-
   return {
     setClave,
     claveOptions: CLAVE_OPTIONS,
@@ -69,7 +65,6 @@ export const useChords = () => {
     currentInterval,
     regenerateInterval,
     intervalFilterLabel,
-    resetState,
     toggleIntervalFilter,
   };
 };

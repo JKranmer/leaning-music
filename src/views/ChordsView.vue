@@ -183,7 +183,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue';
+import { ref, computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import GameContainer from '@/components/GameContainer.vue';
 import MusicalNote from '@/components/MusicalNote.vue';
@@ -215,12 +215,7 @@ const {
   regenerateInterval,
   intervalFilterLabel,
   toggleIntervalFilter,
-  resetState,
 } = useChords();
-
-onMounted(() => {
-  resetState();
-});
 
 const {
   revealedIndex,
