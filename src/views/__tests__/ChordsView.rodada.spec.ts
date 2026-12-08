@@ -345,6 +345,85 @@ describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => 
     expect(w.find('[data-holding]').exists()).toBe(false);
   });
 
+  describe('D13: o cronômetro para durante a revelação', () => {
+    let agora = 0;
+    beforeEach(() => {
+      agora = 10_000;
+      vi.spyOn(performance, 'now').mockImplementation(() => agora);
+    });
+    /** Anda o relógio de verdade (performance.now) e os timers juntos. */
+    const passar = async (ms: number) => {
+      agora += ms;
+      vi.advanceTimersByTime(ms);
+      await flushPromises();
+    };
+    const tempo = (w: VueWrapper) => w.get('[role="timer"]').text();
+    const responder = async (w: VueWrapper, certo: boolean) => {
+      const certa = indiceDaNota('sol', posicaoAtual(w));
+      await w
+        .findAll('[aria-keyshortcuts]')
+        [certo ? certa : (certa + 1) % 7].trigger('click');
+      await flushPromises();
+    };
+
+    it('não avança na revelação, volta de onde parou e aceita a resposta na hora', async () => {
+      const w = montar();
+      await iniciar(w);
+      await passar(1_000);
+      await responder(w, false);
+      expect(tempo(w)).toBe('00:01:00');
+      await passar(REVEAL_DURATION - 50);
+      expect(tempo(w)).toBe('00:01:00');
+      await passar(50); // fim da revelação: próxima nota e cronômetro de volta
+      expect(placar(w)).toContain('1 / 19');
+      await passar(500);
+      expect(tempo(w)).toBe('00:01:50');
+      // a trava acabou junto com a retomada
+      await responder(w, true);
+      expect(placar(w)).toContain('2 / 19');
+    });
+
+    it('com 3 erros (um na última nota) o tempo final não soma 3 × 700 ms', async () => {
+      const w = montar();
+      await iniciar(w);
+      const erros = new Set([0, 1, 18]);
+      for (let i = 0; i < 19; i++) {
+        await passar(100);
+        await responder(w, !erros.has(i));
+        if (erros.has(i)) await passar(REVEAL_DURATION);
+      }
+      const painel = w.get('section[aria-labelledby="result-title"]');
+      expect(painel.get('[data-stat="erros"]').text()).toBe('3');
+      expect(painel.get('[data-stat="tempo"]').text()).toBe('00:01:90');
+      await passar(2_000);
+      expect(painel.get('[data-stat="tempo"]').text()).toBe('00:01:90');
+    });
+
+    it('cancelar na revelação deixa o tempo parado; Iniciar zera e volta a correr', async () => {
+      const w = montar();
+      await iniciar(w);
+      await passar(1_000);
+      await responder(w, false);
+      await botao(w, 'Cancelar')!.trigger('click');
+      await flushPromises();
+      await passar(3_000);
+      expect(tempo(w)).toBe('00:01:00');
+      await iniciar(w);
+      expect(tempo(w)).toBe('00:00:00');
+      await passar(300);
+      expect(tempo(w)).toBe('00:00:30');
+    });
+
+    it('acerto não para o cronômetro', async () => {
+      const w = montar();
+      await iniciar(w);
+      await passar(400);
+      await responder(w, true);
+      await passar(400);
+      expect(tempo(w)).toBe('00:00:80');
+    });
+  });
+
   it('D5: acerto avança na hora e não deixa revelação', async () => {
     const w = montar();
     await iniciar(w);

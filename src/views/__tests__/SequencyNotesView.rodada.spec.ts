@@ -226,6 +226,71 @@ describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)
     expect(w.find('[data-holding]').exists()).toBe(false);
   });
 
+  describe('D13: o cronômetro para durante a revelação', () => {
+    let agora = 0;
+    beforeEach(() => {
+      agora = 10_000;
+      vi.spyOn(performance, 'now').mockImplementation(() => agora);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+    const passar = async (ms: number) => {
+      agora += ms;
+      vi.advanceTimersByTime(ms);
+      await flushPromises();
+    };
+    const tempo = (w: VueWrapper) => w.get('[role="timer"]').text();
+    const responder = async (w: VueWrapper, certo: boolean) => {
+      const tonica = tonicaDe('sol', posicoesDoAcorde(w));
+      await w
+        .findAll('[aria-keyshortcuts]')
+        [certo ? tonica : (tonica + 1) % 7].trigger('click');
+      await flushPromises();
+    };
+
+    it('não avança na revelação e volta de onde parou', async () => {
+      const w = montar();
+      await iniciar(w);
+      await passar(1_000);
+      await responder(w, false);
+      await passar(REVEAL_DURATION - 50);
+      expect(tempo(w)).toBe('00:01:00');
+      await passar(50);
+      await passar(250);
+      expect(tempo(w)).toBe('00:01:25');
+      await responder(w, true);
+      expect(w.text()).toContain('Acertos: 1');
+    });
+
+    it('com 3 erros (um no último acorde) o tempo final não soma 3 × 700 ms', async () => {
+      const w = montar();
+      await iniciar(w);
+      const total = totalDoPlacar(w);
+      const erros = new Set([0, 1, total - 1]);
+      for (let i = 0; i < total; i++) {
+        await passar(100);
+        await responder(w, !erros.has(i));
+        if (erros.has(i)) await passar(REVEAL_DURATION);
+      }
+      const painel = w.get('section[aria-labelledby="result-title"]');
+      expect(painel.get('[data-stat="erros"]').text()).toBe('3');
+      const esperado = `00:0${Math.floor(total / 10)}:${(total % 10) * 10}`;
+      expect(painel.get('[data-stat="tempo"]').text()).toBe(esperado);
+    });
+
+    it('cancelar na revelação deixa o tempo parado', async () => {
+      const w = montar();
+      await iniciar(w);
+      await passar(1_000);
+      await responder(w, false);
+      await botao(w, 'Cancelar')!.trigger('click');
+      await flushPromises();
+      await passar(3_000);
+      expect(tempo(w)).toBe('00:01:00');
+    });
+  });
+
   it('D10: a rodada não escreve no console (nada revela a resposta)', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {

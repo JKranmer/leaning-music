@@ -59,7 +59,8 @@ const props = defineProps<{
   /**
    * Depois de um erro, segura o exercício atual por este tempo (ms) antes
    * de avançar, para a tela mostrar a resposta certa sobre a nota errada.
-   * Respostas nesse intervalo são ignoradas. 0 = avança na hora.
+   * Respostas nesse intervalo são ignoradas e o cronômetro fica parado.
+   * 0 = avança na hora.
    */
   errorHoldMs?: number;
 }>();
@@ -222,11 +223,16 @@ watch(
 
     const holdMs = props.errorHoldMs ?? 0;
     if (!result.isValid && holdMs > 0) {
+      // o jogador fica travado na revelação: esse tempo não conta
+      timer.pauseTimer();
       isHolding.value = true;
       holdTimeout = setTimeout(() => {
         holdTimeout = null;
         isHolding.value = false;
+        // no último exercício, advance fecha a rodada (stopTimer) e o
+        // resume abaixo não tem efeito: o tempo final fica sem a pausa
         advance();
+        timer.resumeTimer();
       }, holdMs);
       return;
     }

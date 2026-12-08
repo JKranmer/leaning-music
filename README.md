@@ -15,7 +15,7 @@ Feito com **Vue 3** (Composition API) + **TypeScript**, empacotado com **Vite**,
   - **Encontre o acorde:** um acorde de três notas aparece na pauta e você responde a tônica. Você escolhe a dificuldade (Fácil ou Médio) e o estado do acorde (Fundamental, Inversão ou Todos).
 - **4 claves lado a lado:** Sol, Fá, Dó 4ª linha e Dó 3ª linha, escolhidas com um clique (ou com as setas do teclado). A escolha fica travada durante a rodada.
 - **Nomes ou cifras:** os botões mostram `Dó Ré Mi…` ou `C D E…` (botão "Cifra").
-- **Aprender com o erro:** depois de um erro, a nota errada continua na pauta por **700 ms**, o botão da resposta certa fica destacado e aparece "Era <nota>". Nesse intervalo os outros botões sinalizam que é preciso aguardar.
+- **Aprender com o erro:** depois de um erro, a nota errada continua na pauta por **700 ms**, o botão da resposta certa fica destacado e aparece "Era <nota>". Nesse intervalo os outros botões sinalizam que é preciso aguardar e o cronômetro fica parado: volta de onde estava quando o próximo exercício aparece, então errar não soma tempo.
 - **Retorno que não depende só de cor:** ✓/✗ na área da pauta, aviso para leitor de tela e vibração no erro (quando o aparelho suporta). Com `prefers-reduced-motion`, a tela não pisca e só a borda da pauta muda.
 - **Painel de resultado** no fim da rodada: tempo, acertos, erros, aproveitamento, as notas que você errou ("Para revisar") e o botão **Jogar novamente**.
 - **Recorde pessoal** por modo e por clave, salvo no `localStorage` do navegador:

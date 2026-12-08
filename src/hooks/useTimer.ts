@@ -21,6 +21,9 @@ export const useTimer = () => {
   let accumulatedMs = 0;
   let startedAt: number | null = null;
   let intervalId: ReturnType<typeof setInterval> | null = null;
+  // Pausado por pauseTimer (ex.: revelação depois de um erro). Só nesse
+  // estado resumeTimer volta a contar; depois de stopTimer, não.
+  let paused = false;
 
   /** Tempo decorrido em segundos. */
   const time = computed(() => elapsedMs.value / 1000);
@@ -40,18 +43,40 @@ export const useTimer = () => {
   };
 
   const initTimer = (): void => {
+    paused = false;
     if (isRunning()) return;
     startedAt = performance.now();
     intervalId = setInterval(tick, TICK_INTERVAL);
   };
 
-  const stopTimer = (): void => {
+  const freeze = (): void => {
     if (startedAt !== null) {
       tick();
       accumulatedMs = elapsedMs.value;
       startedAt = null;
     }
     clearTick();
+  };
+
+  const stopTimer = (): void => {
+    paused = false;
+    freeze();
+  };
+
+  /**
+   * Congela o tempo no instante atual, sem perder o acumulado. Só tem
+   * efeito com o cronômetro correndo; resumeTimer continua de onde parou.
+   */
+  const pauseTimer = (): void => {
+    if (!isRunning()) return;
+    freeze();
+    paused = true;
+  };
+
+  /** Volta a contar depois de pauseTimer; ignorado se não estiver pausado. */
+  const resumeTimer = (): void => {
+    if (!paused) return;
+    initTimer();
   };
 
   const resetTimer = (): void => {
@@ -70,5 +95,8 @@ export const useTimer = () => {
     stopTimer,
     resetTimer,
     initTimer,
+    pauseTimer,
+    resumeTimer,
+    isPaused: (): boolean => paused,
   };
 };
