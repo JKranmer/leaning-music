@@ -75,4 +75,37 @@ describe('NotesButtonGroup', () => {
       'B',
     ]);
   });
+
+  it('D12: na pausa de revelação sinaliza "aguarde" sem tirar o foco', async () => {
+    const wrapper = mount(NotesButtonGroup, {
+      props: { isStart: true, isCifra: false, revealedIndex: 2, isHolding: true },
+    });
+    const grupo = wrapper.get('[data-holding="true"]');
+    expect(grupo.attributes('aria-busy')).toBe('true');
+    const buttons = wrapper.findAll('button');
+    buttons.forEach(b => {
+      expect(b.attributes('aria-disabled')).toBe('true');
+      // continua focável: não usa disabled nativo
+      expect(b.attributes('disabled')).toBeUndefined();
+      expect(b.classes()).toContain('cursor-wait');
+    });
+    // os outros botões ficam apagados; o da resposta certa segue destacado
+    expect(buttons[0].classes()).toContain('opacity-50');
+    expect(buttons[2].classes()).not.toContain('opacity-50');
+    expect(buttons[2].classes()).toContain('ring-4');
+    await buttons[2].trigger('click');
+    expect(wrapper.emitted('noteSelected')).toBeUndefined();
+  });
+
+  it('D12: fora da pausa não há aria-disabled nem aparência de espera', () => {
+    const wrapper = mount(NotesButtonGroup, {
+      props: { isStart: true, isCifra: false, isHolding: false },
+    });
+    expect(wrapper.find('[data-holding]').exists()).toBe(false);
+    wrapper.findAll('button').forEach(b => {
+      expect(b.attributes('aria-disabled')).toBeUndefined();
+      expect(b.classes()).not.toContain('cursor-wait');
+      expect(b.classes()).not.toContain('opacity-50');
+    });
+  });
 });

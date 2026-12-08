@@ -21,6 +21,7 @@
         onNoteSelected,
         repeatSynth,
         roundResult,
+        isHolding,
       }"
     >
       <div
@@ -126,6 +127,7 @@
               :is-start="gameState.isStart.value"
               :is-cifra="isCifra"
               :revealed-index="revealedIndex"
+              :is-holding="isHolding"
               @note-selected="onNoteSelected"
             />
           </div>

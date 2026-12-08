@@ -330,6 +330,21 @@ describe('Encontre a nota: rodada completa (ChordsView + GameContainer)', () => 
     expect(placar(w)).toContain('1 / 19');
   });
 
+  it('D12: durante a revelação os botões ficam com aria-disabled e voltam depois', async () => {
+    const w = montar();
+    await iniciar(w);
+    const certa = indiceDaNota('sol', posicaoAtual(w));
+    const botoes = () => w.findAll('[aria-keyshortcuts]');
+    botoes().forEach(b => expect(b.attributes('aria-disabled')).toBeUndefined());
+    await botoes()[(certa + 1) % 7].trigger('click');
+    await flushPromises();
+    botoes().forEach(b => expect(b.attributes('aria-disabled')).toBe('true'));
+    expect(w.find('[data-holding="true"]').exists()).toBe(true);
+    await esperarRevelacao();
+    botoes().forEach(b => expect(b.attributes('aria-disabled')).toBeUndefined());
+    expect(w.find('[data-holding]').exists()).toBe(false);
+  });
+
   it('D5: acerto avança na hora e não deixa revelação', async () => {
     const w = montar();
     await iniciar(w);

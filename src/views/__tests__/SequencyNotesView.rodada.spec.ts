@@ -212,6 +212,20 @@ describe('Encontre o acorde: rodada completa (SequencyNotesView + GameContainer)
     expect(w.get('ul').text()).toMatch(/^1\s*\/\s*21/);
   });
 
+  it('D12: durante a revelação os botões ficam com aria-disabled e voltam depois', async () => {
+    const w = montar();
+    await iniciar(w);
+    const tonica = tonicaDe('sol', posicoesDoAcorde(w));
+    const botoes = () => w.findAll('[aria-keyshortcuts]');
+    await botoes()[(tonica + 1) % 7].trigger('click');
+    await flushPromises();
+    botoes().forEach(b => expect(b.attributes('aria-disabled')).toBe('true'));
+    expect(w.find('[data-holding="true"]').exists()).toBe(true);
+    await esperarRevelacao();
+    botoes().forEach(b => expect(b.attributes('aria-disabled')).toBeUndefined());
+    expect(w.find('[data-holding]').exists()).toBe(false);
+  });
+
   it('D10: a rodada não escreve no console (nada revela a resposta)', async () => {
     const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     try {
