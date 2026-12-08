@@ -22,6 +22,10 @@
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
+import {
+  isBoolean,
+  useStoredPreference,
+} from '@/hooks/useStoredPreference.js';
 import { useTimer } from '@/hooks/useTimer.js';
 import { useAudio } from '@/hooks/useAudio.js';
 import { useScore } from '@/hooks/useScore.js';
@@ -63,6 +67,12 @@ const props = defineProps<{
    * 0 = avança na hora.
    */
   errorHoldMs?: number;
+  /**
+   * Chave para lembrar o som (ligado/desligado) entre visitas. Sem ela, o
+   * som começa desligado a cada montagem. Lida só na criação: a tela não
+   * troca de chave enquanto está montada.
+   */
+  soundPreferenceKey?: string;
 }>();
 
 interface RoundResult {
@@ -80,7 +90,11 @@ interface RoundResult {
 }
 
 const timer = useTimer();
-const audio = useAudio();
+const audio = useAudio(
+  props.soundPreferenceKey
+    ? useStoredPreference(props.soundPreferenceKey, false, isBoolean)
+    : ref(false),
+);
 const score = useScore();
 const feedback = useFeedback();
 const gameSettings = useGameSettings();

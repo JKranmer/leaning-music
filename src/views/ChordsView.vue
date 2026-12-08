@@ -5,6 +5,7 @@
     :record-key="recordKey"
     :record-label="recordLabel"
     :error-hold-ms="REVEAL_DURATION"
+    :sound-preference-key="`${NOTA_PREF}som`"
     @validate-note="handleValidateNote"
     @advance="onAdvance"
   >
@@ -202,7 +203,8 @@ import {
 } from '@/common/AllPositionNotas.js';
 import SvgIcon from '@jamescoyle/vue-icon';
 import { mdilPlay } from '@mdi/light-js';
-import { useChords } from '@/hooks/useChords.js';
+import { useChords, NOTA_PREF } from '@/hooks/useChords.js';
+import { useStoredPreference } from '@/hooks/useStoredPreference.js';
 import { useAnswerReveal, REVEAL_DURATION } from '@/hooks/useAnswerReveal.js';
 
 const {
@@ -265,20 +267,18 @@ interface GameState {
   availablePositions: number[];
 }
 
-// Constantes para validação
-const VALIDATION_MODES = {
-  CLAVE: 0,
-  INTERVAL: 1,
-} as const;
-
-const type_interval = ref<0 | 1>(VALIDATION_MODES.CLAVE);
-const isIntervalMode = computed(
-  () => type_interval.value === VALIDATION_MODES.INTERVAL,
+// Modo da tela (Leitura ou Intervalo), lembrado entre visitas (U1).
+type GameMode = 'leitura' | 'intervalo';
+const isGameMode = (value: unknown): value is GameMode =>
+  value === 'leitura' || value === 'intervalo';
+const gameMode = useStoredPreference<GameMode>(
+  `${NOTA_PREF}modo`,
+  'leitura',
+  isGameMode,
 );
+const isIntervalMode = computed(() => gameMode.value === 'intervalo');
 const toggleIntervalMode = () => {
-  type_interval.value = isIntervalMode.value
-    ? VALIDATION_MODES.CLAVE
-    : VALIDATION_MODES.INTERVAL;
+  gameMode.value = isIntervalMode.value ? 'leitura' : 'intervalo';
 };
 
 // Função principal de validação chamada pelo GameContainer
@@ -316,7 +316,7 @@ const findCorrectNoteIndex = (
     (n[claveKey] as number[] | undefined)?.includes(currentPosition),
   );
   if (currentIdx < 0) return -1;
-  return type_interval.value === VALIDATION_MODES.CLAVE
+  return !isIntervalMode.value
     ? currentIdx
     : (currentIdx + currentInterval.value.steps) % notas.length;
 };
@@ -352,7 +352,7 @@ const validateNoteSelection = (
 
   try {
     const isValid =
-      type_interval.value === VALIDATION_MODES.CLAVE
+      !isIntervalMode.value
         ? validateClaveNote(noteIndex, gameState.currentPosition, claveType)
         : validateIntervalNote(noteIndex, gameState.currentPosition, claveType);
 

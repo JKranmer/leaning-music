@@ -1,5 +1,16 @@
-import { ref, computed } from 'vue';
-import { CLAVE_OPTIONS, findClave } from '../common/claves.js';
+import { computed, ref } from 'vue';
+import {
+  CLAVE_OPTIONS,
+  findClave,
+  isClaveValue,
+  type ClaveOption,
+} from '../common/claves.js';
+import {
+  defaultStorage,
+  isBoolean,
+  PREFERENCE_PREFIX,
+  useStoredPreference,
+} from './useStoredPreference.js';
 
 const INTERVALS = [
   { steps: 1, name: '2ª' },
@@ -10,22 +21,53 @@ const INTERVALS = [
   { steps: 6, name: '7ª' },
 ];
 
-const randomInterval = () => ({
-  ...INTERVALS[Math.floor(Math.random() * INTERVALS.length)],
+/** Prefixo das preferências da tela "Encontre a nota". */
+export const NOTA_PREF = `${PREFERENCE_PREFIX}nota:`;
+
+/** Filtro de intervalo: null = aleatório, ou o índice em INTERVALS. */
+const isIntervalFilter = (value: unknown): value is number | null =>
+  value === null ||
+  (Number.isInteger(value) &&
+    (value as number) >= 0 &&
+    (value as number) < INTERVALS.length);
+
+// Intervalo do exercício: o do filtro, ou um sorteado se o filtro é aleatório.
+const pickInterval = (filter: number | null) => ({
+  ...INTERVALS[filter ?? Math.floor(Math.random() * INTERVALS.length)],
 });
 
-// Estado por instância, como no useSequencyNotes: cada montagem da tela
-// começa com Sol, sem cifra e intervalo aleatório, sem precisar de reset.
-export const useChords = () => {
-  const typeClave = ref(CLAVE_OPTIONS[0]);
-  const isCifra = ref(false);
-  const intervalFilter = ref<number | null>(null);
-  const currentInterval = ref(randomInterval());
+// Estado por instância, como no useSequencyNotes. Clave, cifra e filtro de
+// intervalo são lembrados entre visitas (U1); sem nada salvo, começa com Sol,
+// sem cifra e intervalo aleatório. O intervalo sorteado não é salvo: ele
+// muda a cada nota e deriva do filtro.
+export const useChords = (storage: Storage | null = defaultStorage()) => {
+  const claveValue = useStoredPreference<ClaveOption['value']>(
+    `${NOTA_PREF}clave`,
+    CLAVE_OPTIONS[0].value,
+    isClaveValue,
+    storage,
+  );
+  const typeClave = computed(
+    () => findClave(claveValue.value) ?? CLAVE_OPTIONS[0],
+  );
+  const isCifra = useStoredPreference(
+    `${NOTA_PREF}cifra`,
+    false,
+    isBoolean,
+    storage,
+  );
+  const intervalFilter = useStoredPreference<number | null>(
+    `${NOTA_PREF}intervalo`,
+    null,
+    isIntervalFilter,
+    storage,
+  );
+  // com filtro salvo, o primeiro exercício já respeita o filtro
+  const currentInterval = ref(pickInterval(intervalFilter.value));
 
   // CLAVE
   const setClave = (value: string) => {
-    const option = findClave(value);
-    if (option) typeClave.value = option;
+    if (isClaveValue(value)) claveValue.value = value;
   };
 
   // CIFRA
@@ -40,11 +82,7 @@ export const useChords = () => {
       : INTERVALS[intervalFilter.value].name,
   );
   const regenerateInterval = () => {
-    const idx =
-      intervalFilter.value !== null
-        ? intervalFilter.value
-        : Math.floor(Math.random() * INTERVALS.length);
-    currentInterval.value = { ...INTERVALS[idx] };
+    currentInterval.value = pickInterval(intervalFilter.value);
   };
   const toggleIntervalFilter = () => {
     intervalFilter.value =

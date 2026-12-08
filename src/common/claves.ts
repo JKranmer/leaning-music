@@ -22,3 +22,7 @@ export const CLAVE_OPTIONS: readonly ClaveOption[] = [
 
 export const findClave = (value: string): ClaveOption | undefined =>
   CLAVE_OPTIONS.find(option => option.value === value);
+
+/** Valor salvo é uma clave conhecida? (usado ao ler preferências) */
+export const isClaveValue = (value: unknown): value is ClaveOption['value'] =>
+  typeof value === 'string' && findClave(value) !== undefined;
