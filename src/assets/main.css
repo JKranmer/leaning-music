@@ -1,0 +1,4 @@
+@import './base.css';
+* {
+  font-family: 'Courier New', Courier, monospace;
+}
