@@ -94,7 +94,6 @@ leaning-music/
 │   ├── views/              # Home, "Encontre a nota" (ChordsView) e "Encontre o acorde" (SequencyNotesView)
 │   ├── App.vue
 │   └── main.ts
-├── calcular_acordes.ts     # Script avulso de apoio, fora do app
 ├── index.html
 ├── package.json
 ├── pnpm-lock.yaml
