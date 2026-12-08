@@ -30,14 +30,14 @@ export default mergeConfig(
           'src/**/*.d.ts',
         ],
         reporter: ['text', 'html'],
-        // um pouco abaixo do medido em 2026-12-07 (92,7% stmts/linhas,
-        // 91,4% branches, 90,8% funções): impede regressão sem travar
+        // 1–2 pontos abaixo do medido em 2026-12-07 (96,98% stmts/linhas,
+        // 92,08% branches, 93,69% funções): impede regressão sem travar
         // mudanças pequenas
         thresholds: {
-          statements: 90,
-          lines: 90,
-          branches: 89,
-          functions: 88,
+          statements: 95,
+          lines: 95,
+          branches: 90,
+          functions: 92,
         },
       },
       root: fileURLToPath(new URL('./', import.meta.url))
