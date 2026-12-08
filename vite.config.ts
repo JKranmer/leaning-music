@@ -11,8 +11,9 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['favicon.ico'],
+      includeAssets: ['favicon.ico', 'apple-touch-icon.png'],
       manifest: {
+        id: '/leaning-music/',
         name: 'Harmony — Treino de Claves',
         short_name: 'Harmony',
         description:
@@ -22,7 +23,21 @@ export default defineConfig({
         background_color: '#122222',
         display: 'standalone',
         start_url: '/leaning-music/',
+        scope: '/leaning-music/',
+        categories: ['education', 'music'],
         icons: [
+          {
+            src: 'icon192_rounded.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'any',
+          },
+          {
+            src: 'icon192_maskable.png',
+            sizes: '192x192',
+            type: 'image/png',
+            purpose: 'maskable',
+          },
           {
             src: 'icon512_rounded.png',
             sizes: '512x512',
